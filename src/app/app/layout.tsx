@@ -10,7 +10,9 @@ import { RecordDate } from "@/domain/record/RecordDate";
 import { clock } from "@/infrastructure/container";
 
 // /app 기록 체험판 (70-mvp-records). 공개 쓰기 화면이라 검색에서 뺀다(M12). 매 요청 D1을 읽는다
-export const metadata: Metadata = { title: appContent.meta.title, robots: { index: false, follow: false } };
+// 탭 아이콘: 소개 사이트의 아이콘 파일(src/app/home/icon.png)을 함께 쓴다 — 그 파일은 /home 아래 화면에만 저절로 붙고,
+// 맨 위 주소(/favicon.ico · /icon.png)는 이 Worker로 오지 않아(라우트는 /home* · /app*뿐) /app에는 직접 알려 줘야 한다
+export const metadata: Metadata = { title: appContent.meta.title, robots: { index: false, follow: false }, icons: { icon: "/home/icon.png" } };
 export const dynamic = "force-dynamic";
 
 export default function AppLayout({ children }: LayoutProps<"/app">) {
