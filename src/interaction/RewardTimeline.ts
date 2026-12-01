@@ -21,7 +21,7 @@ export type RewardFrame = {
   weekOpacity: number;
 };
 
-// I6 · I14 보상 — 고리 단계와 카드 2개를 한 시계로 그린다. 「마감하고」에서 오늘 도장, 「포인트 받고」에서 +P
+// I6 · I14 보상 — 고리 단계와 카드 2개를 한 시계로 그린다. 「마무리하고」에서 오늘 도장, 「포인트 받고」에서 +P
 export class RewardTimeline {
   constructor(private readonly days: number) {}
 
