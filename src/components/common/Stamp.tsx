@@ -97,7 +97,7 @@ export const weekdayOf = (n: number) => (stamps.month.firstWeekday + n - 1) % 7;
 export const floatCard =
   "border border-sv-border-2 bg-sv-surface-float backdrop-blur-[8px]";
 
-/** 「{n}일 연속 정산 중」 머리 — 불꽃 아이콘 + n(Mono/Amount 13) */
+/** 「{n}일 연속 달성 중」 머리 — 불꽃 아이콘 + n(Mono/Amount 13) */
 export function StreakHead({ n, scale = 1 }: { n: number; scale?: number }) {
   const [before, after] = stamps.streak.split("{n}");
   return (

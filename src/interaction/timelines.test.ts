@@ -126,7 +126,7 @@ describe("RewardTimeline (I6 · I14)", () => {
     expect([0, 0.9, 1.8, 3.2, 4.1].map((t) => tl.at(t).step)).toEqual([0, 1, 2, 3, 0]);
   });
 
-  it("카드 1: 「마감하고」에서 오늘 도장, 한 바퀴마다 하루씩 넘어가고 31일 다음은 1일", () => {
+  it("카드 1: 「마무리하고」에서 오늘 도장, 한 바퀴마다 하루씩 넘어가고 31일 다음은 1일", () => {
     expect(tl.at(0.5).strip[2]).toMatchObject({ n: 25, look: "today" });
     expect(tl.at(1).strip[2]).toMatchObject({ n: 25, look: "on" });
     expect(tl.at(4.1 + 0.5).strip[2].n).toBe(26);
