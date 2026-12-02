@@ -53,12 +53,14 @@ npx shadcn@latest add button card dialog sheet input checkbox carousel tooltip
 2. **마이그레이션 적용:** `npx wrangler d1 migrations apply savely-waitlist --remote`
 3. **Route 설정:** `wrangler.jsonc`의 `routes`에 `www.savelyglobal.com/home*`와 `www.savelyglobal.com/_next/*`(정적 파일 · 이미지 최적화), 검색엔진용 `/robots.txt` · `/sitemap.xml`(`src/app/robots.ts` · `sitemap.ts`), 기록 체험판 `/app*`(2026-11-10. 정확 일치 `/app`은 쿼리가 붙은 요청을 받지 못해 `*`로 끝냄, 00-decisions M12). 새 경로는 화면이 생길 때 그 경로만 추가한다. 도메인 전체(`/*`)는 다른 용도의 경로가 있을 수 있어 잡지 않는다
    - www 레코드는 Cloudflare 프록시(주황 구름)가 켜져 있어야 한다(Cloudflare 공식 문서)
+   - `/app-ads.txt`(광고 판매자 확인 파일, `public/app-ads.txt`)는 라우트를 따로 추가하지 않는다. `/app*`가 이미 받는다(00-decisions F9)
 4. **GitHub 자동 배포:** Cloudflare 대시보드 → Workers & Pages → 해당 Worker → Settings → Builds에서 GitHub 저장소 연결 (**사용자가 직접**)
    - 빌드 명령 예: `npx opennextjs-cloudflare build` / 배포 명령 예: `npx opennextjs-cloudflare deploy`
    - 정확한 명령은 생성된 `package.json` 스크립트를 따른다
    - 참고: OpenNext 저장소 이슈 #573 — 배포 명령을 `npm run deploy`로 바꿔 해결한 사례가 있다
 5. **루트 리다이렉트:** Cloudflare 대시보드 → Rules → Redirect Rules (**사용자가 직접**)
    - `www.savelyglobal.com/` → `https://www.savelyglobal.com/home` (301)
+   - `savelyglobal.com/app-ads.txt` → `https://www.savelyglobal.com/app-ads.txt` (301). 아래 전체 규칙보다 **먼저** 오게 둔다 — AdMob 크롤러는 스토어에 적힌 개발자 웹사이트에서 `www.`를 떼고 루트 도메인에서 이 파일을 찾고, 리다이렉트는 따라간다(00-decisions F9)
    - `savelyglobal.com/*` → `https://www.savelyglobal.com/home` (301)
    - 기존 `survey.savelyglobal.com`은 건드리지 않는다
 6. **환경 변수:** `WAITLIST_ALLOWED_ORIGINS` = Vercel 배포 도메인

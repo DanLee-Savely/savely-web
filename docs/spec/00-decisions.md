@@ -83,6 +83,7 @@
 | F6 | 출시 알림 저장소는 Cloudflare D1. Vercel 배포본의 폼도 실서비스 API로 보냄 | 신청을 한 곳에 모음 |
 | F7 | 코드는 객체 지향 방식(도메인·서비스·저장소는 클래스, 화면은 React 함수 컴포넌트) | 사용자 요청. React 공식 문서가 새 코드의 클래스 컴포넌트를 권장하지 않음 |
 | F8 | basePath(`/home`)를 없애고 메인을 `src/app/home/`에 둔다. 공개 주소(`/home` · `/home/privacy` · `/home/api/waitlist`)는 그대로. Cloudflare 라우트는 이 프로젝트가 쓰는 경로(`/home*` · `/_next/*`)만 열고, 앱 화면을 만들 때 `/app*`를 추가한다 (2026-10-30 사용자 결정) | 로그인 후 PC 앱을 같은 프로젝트(디자인 변수 · 컴포넌트 · 인증 공유)로 이어 붙이기 위해서. 도메인의 다른 경로 사용 여부를 몰라 `/*`는 잡지 않음 |
+| F9 | `app-ads.txt`를 `public/app-ads.txt`로 둔다(주소 `www.savelyglobal.com/app-ads.txt`, 내용은 AdMob 게시자 ID 한 줄). 루트 도메인(`savelyglobal.com/app-ads.txt`) 요청은 Cloudflare 리다이렉트 규칙으로 www의 같은 파일에 보낸다 (2026-12-02 사용자 결정) | AdMob이 앱 소유권 확인에 쓴다. 2025-01 이후 만든 앱은 확인되지 않으면 광고 게재가 제한된다. 크롤러는 스토어의 개발자 웹사이트에서 `www.`를 떼고 루트 도메인을 읽으며 리다이렉트를 따라간다(AdMob 고객센터). 파일 내용은 공개가 전제라 비밀값이 아니다 |
 
 ## I. 기록 체험판 — /app 지출 기록 CRUD · 홈 · 달력 · 리포트 (상세: `70-mvp-records.md` §11)
 
