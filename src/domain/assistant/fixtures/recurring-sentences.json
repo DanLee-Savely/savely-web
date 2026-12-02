@@ -2,7 +2,7 @@
   "version": 1,
   "source": "recurring_sentences.json",
   "about": [
-    "고정지출 · 고정수입 문장 세트 54건. 문장은 전부 지어낸 것이다.",
+    "고정지출 · 고정수입 문장 세트 59건. 문장은 전부 지어낸 것이다.",
     "intent: register(등록) · remove(삭제) · list(보기) · none(고정지출 이야기가 아님 — 기록으로 정리).",
     "assume: true는 최초 질문이 떠 있는 동안이다 — 낱말이 없어도 금액과 나가는 날이 함께 있으면 등록으로 읽는다.",
     "items는 검증 전의 초안이다. 순서도 맞아야 한다. day는 매달 나가는 날(1~31)."
@@ -32,6 +32,11 @@
     {"id": "reg-22", "text": "매달 40일 보험 3만원", "expect": {"intent": "register", "items": [{"kind": "expense", "amount": 30000, "title": "40일 보험", "categoryId": "insurance"}]}},
     {"id": "reg-23", "text": "넷플릭스 고정지출 등록", "expect": {"intent": "register", "items": []}},
     {"id": "reg-24", "text": "고정지출 줄여야지", "expect": {"intent": "register", "items": []}},
+    {"id": "reg-25", "text": "매월 1일 쿠팡 스포츠패스 9900 매월2일 넷플릭스 13500", "expect": {"intent": "register", "items": [{"kind": "expense", "amount": 9900, "day": 1, "title": "쿠팡 스포츠패스", "categoryId": "shopping"}, {"kind": "expense", "amount": 13500, "day": 2, "title": "넷플릭스", "categoryId": "subscription"}]}},
+    {"id": "reg-26", "text": "쿠팡 스포츠패스 9900 매월 1일 넷플릭스 13500 매월 2일", "expect": {"intent": "register", "items": [{"kind": "expense", "amount": 9900, "day": 1, "title": "쿠팡 스포츠패스", "categoryId": "shopping"}, {"kind": "expense", "amount": 13500, "day": 2, "title": "넷플릭스", "categoryId": "subscription"}]}},
+    {"id": "reg-27", "text": "매달 1일 월세 50만원 5일 통신비 5만5천원 말일 넷플릭스 17000", "expect": {"intent": "register", "items": [{"kind": "expense", "amount": 500000, "day": 1, "title": "월세", "categoryId": "housing"}, {"kind": "expense", "amount": 55000, "day": 5, "title": "통신비", "categoryId": "telecom"}, {"kind": "expense", "amount": 17000, "day": 31, "title": "넷플릭스", "categoryId": "subscription"}]}},
+    {"id": "reg-28", "text": "월세 50만원 25일 통신비 5만5천원 20일 고정지출", "expect": {"intent": "register", "items": [{"kind": "expense", "amount": 500000, "day": 25, "title": "월세", "categoryId": "housing"}, {"kind": "expense", "amount": 55000, "day": 20, "title": "통신비", "categoryId": "telecom"}]}},
+    {"id": "reg-29", "text": "매달 1일 월세 50만원 관리비 10만원", "expect": {"intent": "register", "items": [{"kind": "expense", "amount": 500000, "day": 1, "title": "월세", "categoryId": "housing"}, {"kind": "expense", "amount": 100000, "day": 1, "title": "관리비", "categoryId": "housing"}]}},
     {"id": "ask-01", "text": "월세 50만원 25일", "assume": true, "expect": {"intent": "register", "items": [{"kind": "expense", "amount": 500000, "day": 25, "title": "월세", "categoryId": "housing"}]}},
     {"id": "ask-02", "text": "통신비 55000 20일, 넷플릭스 17000 15일", "assume": true, "expect": {"intent": "register", "items": [{"kind": "expense", "amount": 55000, "day": 20, "title": "통신비", "categoryId": "telecom"}, {"kind": "expense", "amount": 17000, "day": 15, "title": "넷플릭스", "categoryId": "subscription"}]}},
     {"id": "ask-03", "text": "월급 300만원 25일", "assume": true, "expect": {"intent": "register", "items": [{"kind": "income", "amount": 3000000, "day": 25, "title": "월급", "categoryId": "salary"}]}},
