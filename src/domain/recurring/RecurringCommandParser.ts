@@ -77,7 +77,8 @@ export class RecurringCommandParser {
   private register(text: string, today: string, asIncome: boolean): RecurringCommand {
     const items: RecurringDraft[] = [];
     const unparsed: string[] = [];
-    for (const piece of text.split("\n").flatMap((line) => RuleRecordParser.splitPieces(line))) {
+    const pieces = text.split("\n").flatMap((line) => RuleRecordParser.splitPieces(line)).flatMap((piece) => RecurringCommandParser.splitByDay(piece));
+    for (const piece of pieces) {
       const day = RecurringCommandParser.dayOf(piece);
       const parsed = this.parser.parse(RecurringCommandParser.stripWords(piece), today);
       const last = items.at(-1);
@@ -92,6 +93,42 @@ export class RecurringCommandParser {
   /** 「고정수입」이라고 적었으면 수입이다. 파서가 지출로 읽었으면 수입으로 맞추고, 지출 카테고리 · 결제수단은 비운다 */
   private static asIncome(d: ParsedDraft): ParsedDraft {
     return d.kind !== "expense" ? d : { kind: "income", amount: d.amount, title: d.title, categoryId: null, paymentMethod: null, cardName: null, date: null };
+  }
+
+  /** 조각에 적힌 나가는 날의 자리. 바로 앞의 「매달」 · 「매월」까지가 한 덩어리다 */
+  private static dayMarks(piece: string): { start: number; end: number }[] {
+    const marks = [
+      ...[...piece.matchAll(LAST_DAY_WORD)].map((m) => ({ start: m.index, end: m.index + m[0].length })),
+      ...[...piece.matchAll(DAY_WORD)].filter((m) => validDay(Number(m[1]))).map((m) => ({ start: m.index, end: m.index + m[0].length })),
+    ].sort((x, y) => x.start - y.start);
+    const monthly = [...piece.matchAll(MONTHLY)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+    return marks.map((mark) => ({
+      start: Math.min(mark.start, ...monthly.filter((m) => m.end <= mark.start && piece.slice(m.end, mark.start).trim() === "").map((m) => m.start)),
+      end: mark.end,
+    }));
+  }
+
+  /**
+   * 한 조각에 나가는 날이 여러 번 나오면 날마다 끊는다 — 쉼표 없이 이어 쓴
+   * `매월 1일 쿠팡 9900 매월 2일 넷플릭스 13500` 의 두 건이 저마다 자기 날을 갖게 한다(앱 2026-12-02 수정과 같은 규칙)
+   * - 금액보다 날이 먼저 나오면 날이 항목 앞에 붙은 것 → 다음 날 앞에서 끊는다
+   * - 금액이 먼저 나오면 날이 항목 뒤에 붙은 것 → 날 뒤에서 끊는다
+   * - 날이 한 번뿐이면 끊지 않는다(그 조각의 모든 건이 그날이다)
+   */
+  private static splitByDay(piece: string): string[] {
+    const marks = RecurringCommandParser.dayMarks(piece);
+    if (marks.length < 2) return [piece];
+    // 「1일」의 숫자는 금액이 아니다 — 날의 자리와 겹치는 것은 뺀다
+    const amountFirst = AmountReader.read(piece).some((a) => a.start < marks[0].start && !marks.some((m) => a.start < m.end && m.start < a.end));
+    const cuts = amountFirst ? marks.slice(0, -1).map((m) => m.end) : marks.slice(1).map((m) => m.start);
+    const out: string[] = [];
+    let from = 0;
+    for (const cut of cuts) {
+      out.push(piece.slice(from, cut));
+      from = cut;
+    }
+    out.push(piece.slice(from));
+    return out;
   }
 
   /** 조각에서 나가는 날을 읽는다. 1~31 밖의 숫자(`40일`)는 날이 아니다 */
