@@ -277,35 +277,15 @@ describe("진입 재료 — 패널을 열 때 한 번", () => {
   });
 });
 
-describe("로그인한 계정 — 고정지출 · 카드 등록은 아직 앱에서만(85-login 5-2)", () => {
-  const accountSetup = () => {
+
+describe("건너뛴 달(로그인한 계정 — 서버 skippedMonth, 85-login §12)", () => {
+  it("그 달로 건너뛴 고정지출은 묻지 않는다 — 다음 달에는 다시 묻는다", async () => {
     const s = setup();
-    const ai = { organizer: null, limiter: { allow: async () => true }, usage: new InMemoryAssistantUsage(), dailyLimit: 300, onFailure: () => {}, onUsage: () => {} };
-    const stats = new InMemoryRecordStatsReader(s.records);
-    return {
-      ...s,
-      interpret: new InterpretSentenceService(clock, ai, s.cards, s.recurring, new AnswerRecordQueryService(stats), { recurring: false, cardRegistration: false }),
-      entry: new GetAssistantEntryService(stats, s.recurring, clock, false),
-    };
-  };
-
-  it("고정지출 · 카드 등록 문장은 「앱에서」 안내만 하고, 기록 문장은 그대로 초안이 된다", async () => {
-    const s = accountSetup();
-    expect(await say(s, "넷플릭스 17000원 매달 15일 고정지출")).toEqual({ type: "appOnly", feature: "recurring" });
-    expect(await say(s, "고정지출 목록")).toEqual({ type: "appOnly", feature: "recurring" });
-    expect(await say(s, "삼성카드 등록해줘")).toEqual({ type: "appOnly", feature: "card" });
-    expect((await say(s, "점심 9000원")).type).toBe("drafts");
-    expect((await say(s, "도움말")).type).toBe("help");
-  });
-
-  it("패널을 열 때 고정지출을 묻지 않는다 — 칩 · 채우지 않은 기록은 그대로", async () => {
-    const s = accountSetup();
-    const add = (r: RecordData) => s.records.insert(RecordEntry.restore(r));
-    for (const d of ["20", "21", "22"]) await add(row(`2026-11-${d}`, 4500));
-    await add(row("2026-10-25", 500000, { title: "월세", categoryId: null }));
-    await add(row("2026-09-25", 500000, { title: "월세", categoryId: null }));
-    const entry = await s.entry.execute(TODAY);
-    expect(entry.frequent.map((x) => x.draft.title)).toEqual(["아메리카노"]);
-    expect([entry.due, entry.candidates, entry.recurring]).toEqual([[], [], []]);
+    await s.register.execute(input({ dayOfMonth: 15 }));
+    const [saved] = await s.list.execute();
+    await s.recurring.update({ ...saved, skippedMonth: "2026-11" });
+    expect((await s.entry.execute(TODAY)).due).toEqual([]);
+    await s.recurring.update({ ...saved, skippedMonth: "2026-10" });
+    expect((await s.entry.execute(TODAY)).due.map((d) => d.item.title)).toEqual(["넷플릭스"]);
   });
 });

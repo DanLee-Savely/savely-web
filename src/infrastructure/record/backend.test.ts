@@ -138,3 +138,78 @@ describe("ListMonthRecordsService", () => {
     expect([r.month.key, r.items.length, r.more]).toEqual(["2026-12", 3, null]);
   });
 });
+
+describe("5-4 — 고정지출 · 카드 · 기록 연결(85-login §12)", () => {
+  const item = (n: number, over: Record<string, unknown> = {}) => ({
+    id: uuid(n), client_id: uuid(100 + n), kind: "expense", amount: "17000", day_of_month: 15, title: `항목${n}`, category_id: "subscription",
+    payment_method: "credit_card", owned_card_id: CARD, skipped_month: null, deleted_at: null, created_at: `2026-11-0${n}T00:00:00.000Z`, updated_at: "2026-12-01T00:00:00.000Z", ...over,
+  });
+  const repo = async (route: Route) => {
+    const { BackendRecurringItemRepository } = await import("@/infrastructure/recurring/BackendRecurringItemRepository");
+    const calls: Call[] = [];
+    const fetcher = (async (url: URL | string, init?: RequestInit) => {
+      const u = new URL(String(url));
+      const call = { method: init?.method ?? "GET", path: u.pathname + u.search, body: init?.body ? JSON.parse(String(init.body)) : undefined, auth: null };
+      calls.push(call);
+      const hit = route(call) ?? (u.pathname === "/v1/cards" ? { status: 200, body: { success: true, data: CARDS } } : { status: 404, body: { success: false, error: { code: "recurring_item_not_found" } } });
+      return new Response(JSON.stringify(hit.body), { status: hit.status });
+    }) as typeof fetch;
+    const api = new BackendApiClient("https://api.test", null, null, fetcher);
+    return { r: new BackendRecurringItemRepository(api, "acc", new BackendCardDirectory(api, "acc")), calls };
+  };
+
+  it("목록: 변경분을 끝까지 받아 지운 항목을 빼고 등록 순서로. 카드 id → 이름, 건너뛴 달을 싣는다", async () => {
+    const { r, calls } = await repo((c) => {
+      if (c.path === "/v1/recurring-items/changes") return ok({ items: [item(2), item(3, { deleted_at: "2026-12-01T00:00:00Z" })], next_cursor: uuid(3) });
+      if (c.path === `/v1/recurring-items/changes?cursor=${uuid(3)}`) return ok({ items: [item(1, { skipped_month: "2026-12" })], next_cursor: null });
+      return undefined;
+    });
+    const list = await r.list();
+    expect(list.map((i) => [i.id, i.cardName, i.skippedMonth ?? null])).toEqual([[uuid(1), "삼성카드", "2026-12"], [uuid(2), "삼성카드", null]]);
+    expect(calls.filter((c) => c.path.startsWith("/v1/recurring-items")).length).toBe(2);
+  });
+
+  it("등록은 웹 id 를 client_id 로, 빈 칸 없이. 고치기는 null 로 지운다. 건너뛴 달 · 없는 항목은 false", async () => {
+    const { r, calls } = await repo((c) => (c.method === "POST" || c.path === `/v1/recurring-items/${uuid(5)}` ? ok(item(5)) : undefined));
+    const data = { id: uuid(5), kind: "expense" as const, amount: 17000, dayOfMonth: 15, title: "넷플릭스", categoryId: null, paymentMethod: "credit_card", cardName: "삼성카드", createdAt: "t", updatedAt: "t" };
+    await r.insert(data);
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ kind: "expense", amount: 17000, day_of_month: 15, title: "넷플릭스", payment_method: "credit_card", owned_card_id: CARD, client_id: uuid(5) });
+    expect(await r.update({ ...data, paymentMethod: null, cardName: null })).toBe(true);
+    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ kind: "expense", amount: 17000, day_of_month: 15, title: "넷플릭스", category_id: null, payment_method: null, owned_card_id: null });
+    expect(await r.skipMonth(uuid(5), "2026-12")).toBe(true);
+    expect(calls.filter((c) => c.method === "PATCH").at(-1)?.body).toEqual({ skipped_month: "2026-12" });
+    expect(await r.remove(uuid(9))).toBe(false);
+  });
+
+  it("카드 등록: 쓰는 카드에 같은 이름이 있으면 보내지 않고, 없으면 한 장 추가(POST)한다", async () => {
+    const { BackendCardRepository } = await import("@/infrastructure/card/BackendCardRepository");
+    const calls: Call[] = [];
+    const api = new BackendApiClient("https://api.test", null, null, (async (url: URL | string, init?: RequestInit) => {
+      const u = new URL(String(url));
+      calls.push({ method: init?.method ?? "GET", path: u.pathname + u.search, body: init?.body ? JSON.parse(String(init.body)) : undefined, auth: null });
+      const data = init?.method === "POST" ? { id: uuid(7), name: "현대카드", payment_method: "check_card", is_active: true } : CARDS;
+      return new Response(JSON.stringify({ success: true, data }), { status: 200 });
+    }) as typeof fetch);
+    const cards = new BackendCardRepository(new BackendCardDirectory(api, "acc"));
+    expect(await cards.insert({ id: "x", name: "삼성카드", method: "credit_card", createdAt: "" })).toBe(false);
+    expect(await cards.insert({ id: "y", name: "현대카드", method: "check_card", createdAt: "" })).toBe(true);
+    expect(calls.filter((c) => c.method === "POST").map((c) => c.body)).toEqual([{ name: "현대카드", payment_method: "check_card" }]);
+    expect(calls.some((c) => c.method === "PUT")).toBe(false); // 목록 통째 교체는 쓰지 않는다
+  });
+
+  it("「기록할게요」 기록은 고정지출 연결을 싣고, 서버가 그 연결을 거절하면 연결 없이 다시 보낸다", async () => {
+    let first = true;
+    const { store, calls } = backend((c) => {
+      if (c.method !== "POST" || c.path !== "/v1/records") return undefined;
+      if ((c.body as Record<string, unknown>).recurring_item_id && first) {
+        first = false;
+        return fail(400, "recurring_item_link_invalid");
+      }
+      return ok(wire(9, "2026-12-03"));
+    });
+    const entry = RecordEntry.create(uuid(1), draft({ paymentMethod: "", cardName: "" }), clock);
+    await store.insertMany([entry], new Map([[uuid(1), uuid(50)]]));
+    const posts = calls.filter((c) => c.method === "POST" && c.path === "/v1/records").map((c) => (c.body as Record<string, unknown>).recurring_item_id ?? null);
+    expect(posts).toEqual([uuid(50), null]);
+  });
+});

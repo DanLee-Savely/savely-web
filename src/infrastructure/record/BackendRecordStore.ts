@@ -1,3 +1,4 @@
+import { AccountRejectedError } from "@/domain/auth/errors";
 import { RecordNotFoundError } from "@/domain/record/errors";
 import { CARD_METHODS, type RecordData, RecordEntry, type RecordKind } from "@/domain/record/RecordEntry";
 import type { RecordMonthReader, RecordStore } from "@/domain/record/RecordRepository";
@@ -53,17 +54,27 @@ export class BackendRecordStore implements RecordStore, RecordMonthReader {
     }
   }
 
-  async insert(entry: RecordEntry): Promise<RecordEntry> {
+  /**
+   * [recurringItemId]: 「기록할게요」로 만든 기록이면 그 고정지출의 서버 id(표시 전용 연결 — 백엔드 §1-10).
+   * 서버가 그 연결을 받지 않으면(지워진 고정지출 등, `recurring_item_link_invalid`) 연결 없이 다시 보낸다 — 앱과 같다
+   */
+  async insert(entry: RecordEntry, recurringItemId: string | null = null): Promise<RecordEntry> {
     const d = entry.toData();
     const fields = await this.fields(d);
     // 만들 때는 빈 칸을 보내지 않는다(서버 DTO 가 null 을 받지 않는 칸이 있다)
-    const body = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null));
-    return this.toEntry(await this.call<RecordWire>("POST", "/v1/records", { ...body, client_id: d.id }));
+    const body = { ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null)), client_id: d.id };
+    if (!recurringItemId) return this.toEntry(await this.call<RecordWire>("POST", "/v1/records", body));
+    try {
+      return await this.toEntry(await this.call<RecordWire>("POST", "/v1/records", { ...body, recurring_item_id: recurringItemId }));
+    } catch (e) {
+      if (!(e instanceof AccountRejectedError && e.code === "recurring_item_link_invalid")) throw e;
+      return this.toEntry(await this.call<RecordWire>("POST", "/v1/records", body));
+    }
   }
 
   /** 한 건씩 보낸다 — client_id 가 같으면 서버가 새로 만들지 않아 다시 눌러도 중복되지 않는다. 도중에 실패하면 거기서 멈춘다 */
-  async insertMany(entries: RecordEntry[]): Promise<number> {
-    for (const e of entries) await this.insert(e);
+  async insertMany(entries: RecordEntry[], links?: ReadonlyMap<string, string>): Promise<number> {
+    for (const e of entries) await this.insert(e, links?.get(e.id) ?? null);
     return entries.length;
   }
 

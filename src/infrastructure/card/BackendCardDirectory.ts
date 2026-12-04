@@ -7,9 +7,8 @@ export type ServerCard = { id: string; name: string; paymentMethod: string; acti
 type CardWire = { id: string; name: string; payment_method: string; is_active: boolean };
 
 /**
- * 로그인한 계정의 등록 카드 — 읽기만 한다(85-login 5-2).
- * 카드 목록은 앱이 통째로 올리는 PUT 이라(백엔드 owned-card.controller) 웹이 보내면 앱에만 있는 카드가 지워진다.
- * 웹에서 카드를 등록하는 길은 5-4 에서 따로 정한다.
+ * 로그인한 계정의 등록 카드(85-login 5-2 · §12). 추가는 한 장씩(`POST /v1/cards`) — 목록 통째 교체(PUT)는 쓰지 않는다
+ * (앱에만 있는 카드를 내린다). 웹에는 카드 보기 · 삭제 화면이 없다(80 U-W3, 등록만).
  *
  * 기록은 카드 id(owned_card_id)를 가리키고 화면은 이름을 보여 준다. 내려간 카드도 지난 기록의 이름표라
  * include_inactive=true 로 함께 받는다 — 고르는 칸에는 쓰는 카드(active)만 띄운다.
@@ -28,6 +27,16 @@ export class BackendCardDirectory {
       list.map((c) => ({ id: c.id, name: c.name, paymentMethod: c.payment_method, active: c.is_active })),
     );
     return this.cards;
+  }
+
+  /**
+   * 카드 한 장 추가(`POST /v1/cards`, 85-login §12). 같은 이름이 서버에 있으면 그 카드를 살린다(멱등).
+   * 앱도 한 장씩 맞추므로(앱 DB v30) 웹이 추가한 카드를 앱이 내리지 않는다. 추가한 뒤 이 요청 안의 목록을 다시 받는다
+   */
+  async add(name: string, paymentMethod: string): Promise<ServerCard> {
+    const c = await callAsAccount<CardWire>(this.api, { method: "POST", path: "/v1/cards", accessToken: this.accessToken, body: { name, payment_method: paymentMethod } });
+    this.cards = null;
+    return { id: c.id, name: c.name, paymentMethod: c.payment_method, active: c.is_active };
   }
 
   /** 고를 수 있는 카드(쓰는 것만), 등록한 순서 */

@@ -11,8 +11,11 @@ export interface RecordStore {
   findById(id: string): Promise<RecordEntry | null>;
   /** 저장한 기록 */
   insert(entry: RecordEntry): Promise<RecordEntry>;
-  /** 여러 건을 한 번에 넣는다. 같은 id가 이미 있으면 그 건은 넣지 않는다 — 다시 눌러도 중복되지 않게(80 K16). 새로 넣은 건수 */
-  insertMany(entries: RecordEntry[]): Promise<number>;
+  /**
+   * 여러 건을 한 번에 넣는다. 같은 id가 이미 있으면 그 건은 넣지 않는다 — 다시 눌러도 중복되지 않게(80 K16). 새로 넣은 건수.
+   * [links]: 기록 id → 고정지출 id(「기록할게요」로 만든 기록, 85-login §12). 로그인한 계정만 서버에 남긴다(표시 전용 — 앱 월 결산)
+   */
+  insertMany(entries: RecordEntry[], links?: ReadonlyMap<string, string>): Promise<number>;
   /** 고친 기록. 그사이 지워졌으면 null */
   update(entry: RecordEntry): Promise<RecordEntry | null>;
   /** 지운 기록의 사진 키(사진 정리용), 이미 없으면 null */

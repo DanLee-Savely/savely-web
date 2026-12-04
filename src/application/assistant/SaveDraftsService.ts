@@ -20,6 +20,8 @@ export type DraftSaveItem = {
   reason: string | null;
   feeling: string | null;
   memo: string | null;
+  /** 「기록할게요」로 만든 카드면 그 고정지출 id — 로그인한 계정만 서버에 연결로 남는다(85-login §12). 꼴이 틀리면 버린다 */
+  recurringItemId?: string | null;
 };
 export type SaveDraftsCommand = { items: DraftSaveItem[]; screenDate: string };
 export type SaveDraftsResult = {
@@ -52,7 +54,8 @@ export class SaveDraftsService {
 
   async execute({ items, screenDate }: SaveDraftsCommand): Promise<SaveDraftsResult> {
     const entries = this.toEntries(items, screenDate);
-    await this.repository.insertMany(entries);
+    const links = new Map(items.flatMap((i) => (i.recurringItemId && RecordEntry.isId(i.recurringItemId) ? [[i.id, i.recurringItemId] as const] : [])));
+    await this.repository.insertMany(entries, links);
     const days = SaveDraftsService.countByDate(entries);
     const only = days.length === 1 ? days[0].date : null;
     return { count: entries.length, days, dayExpense: only ? ((await this.stats.dailyExpense(only, only))[only] ?? 0) : null };

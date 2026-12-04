@@ -41,6 +41,7 @@ const readItems = (raw: unknown): DraftSaveItem[] | null => {
     return {
       id: o.id, kind: o.kind, amount: o.amount, date: text(o.date), categoryId: text(o.categoryId), title: text(o.title),
       paymentMethod: text(o.paymentMethod), cardName: text(o.cardName), reason: text(o.reason), feeling: text(o.feeling), memo: text(o.memo),
+      recurringItemId: text(o.recurringItemId),
     };
   });
   return items.every((i) => i !== null) ? (items as DraftSaveItem[]) : null;
@@ -110,8 +111,7 @@ const write = async <T>(what: string, run: (server: AssistantServer) => Promise<
     }
   });
 
-/** 로그인한 계정은 카드 · 고정지출을 웹에서 쓰지 않는다(5-4 전까지) — 해석이 막지만 액션을 바로 불러도 받지 않는다 */
-const disabled = (): WriteError => ({ ok: false, error: "INVALID" });
+
 
 const num = (v: unknown): number => (typeof v === "number" ? v : Number.NaN);
 /** 브라우저에서 온 값은 믿지 않는다 — 꼴만 맞추고, 한도는 서비스가 검증기로 본다 */
@@ -122,15 +122,12 @@ const readRecurring = (raw: unknown): RecurringInput => {
 
 /** 카드 등록 — 「등록하기」를 눌렀을 때만 */
 export async function registerCard(name: string, method: string): Promise<{ ok: true; outcome: RegisterCardOutcome } | WriteError> {
-  return write("CARD", async (server) =>
-    server.registerCard ? { ok: true as const, outcome: await server.registerCard.execute({ name: text(name) ?? "", method: text(method) ?? "" }) } : disabled(),
-  );
+  return write("CARD", async (server) => ({ ok: true as const, outcome: await server.registerCard.execute({ name: text(name) ?? "", method: text(method) ?? "" }) }));
 }
 
 /** 고정지출 등록 — 「등록하기」를 눌렀을 때만 */
 export async function registerRecurring(input: unknown): Promise<RecurringResponse> {
   return write("RECURRING", async ({ recurring }) => {
-    if (!recurring) return disabled();
     const result = await recurring.register.execute(readRecurring(input));
     return { ok: true as const, result, items: await recurring.list.execute() };
   });
@@ -139,16 +136,23 @@ export async function registerRecurring(input: unknown): Promise<RecurringRespon
 /** 등록한 고정지출 고치기(목록의 줄 → 수정 시트 「적용」) */
 export async function updateRecurring(id: string, input: unknown): Promise<RecurringResponse> {
   return write("RECURRING", async ({ recurring }) => {
-    if (!recurring) return disabled();
     const result = await recurring.update.execute(text(id) ?? "", readRecurring(input));
     return { ok: true as const, result, items: await recurring.list.execute() };
   });
 }
 
+/**
+ * 「이번 달은 아니에요」 — 로그인한 계정은 서버의 고정지출에 그 달을 남긴다(앱과 같은 값 — 웹 · 앱 어디서도 그 달에 다시 묻지 않는다).
+ * 체험판은 브라우저가 방문자별로 기억한다(K14) — 여기서는 아무것도 하지 않는다
+ */
+export async function skipRecurringMonth(id: string, month: string): Promise<{ ok: boolean }> {
+  if (typeof id !== "string" || typeof month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return { ok: false };
+  return write("RECURRING", async (server) => ({ ok: server.skipMonth ? await server.skipMonth(id, month) : true })).then((r) => ({ ok: r.ok }));
+}
+
 /** 등록한 고정지출 하나 지우기 — 「삭제하기」를 눌렀을 때만. 한 번에 하나 */
 export async function removeRecurring(id: string): Promise<{ ok: true; items: RecurringItemData[] } | WriteError> {
   return write("RECURRING", async ({ recurring }) => {
-    if (!recurring) return disabled();
     await recurring.remove.execute(text(id) ?? "");
     return { ok: true as const, items: await recurring.list.execute() };
   });

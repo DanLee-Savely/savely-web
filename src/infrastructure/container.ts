@@ -51,7 +51,6 @@ import { D1AssistantUsage } from "./assistant/D1AssistantUsage";
 import { D1CardRepository } from "./assistant/D1CardRepository";
 import { D1RecurringItemRepository } from "./assistant/D1RecurringItemRepository";
 import { OpenAiDraftOrganizer } from "./assistant/OpenAiDraftOrganizer";
-import { NoRecurringItems } from "./assistant/NoRecurringItems";
 import { BackendCardDirectory, type ServerCard } from "./card/BackendCardDirectory";
 import { BackendCardRepository } from "./card/BackendCardRepository";
 import { BackendRecordStore } from "./record/BackendRecordStore";
@@ -59,6 +58,8 @@ import { D1RecordRepository } from "./record/D1RecordRepository";
 import { ListStatsReader } from "./record/ListStatsReader";
 import { NoImageStorage } from "./record/NoImageStorage";
 import { BackendSettlementGateway } from "./settle/BackendSettlementGateway";
+import { BackendRecurringItemRepository } from "./recurring/BackendRecurringItemRepository";
+import type { RecurringItemRepository } from "@/domain/recurring/RecurringItem";
 import { D1RecordStatsReader } from "./record/D1RecordStatsReader";
 import { R2ImageStorage } from "./record/R2ImageStorage";
 import { SystemClock } from "./record/SystemClock";
@@ -168,11 +169,19 @@ export type SettleServer = { calendar: GetSettleCalendarService; day: SettleDayS
 export type RecordAccount = { accessToken: string; clientIp: string | null };
 
 /** 로그인한 계정의 백엔드 연결(기록 · 카드). 백엔드 주소가 없는 배포면 멈춘다(로그인도 켜지지 않는다) */
-function accountBackend(env: CloudflareEnv, account: RecordAccount): { store: BackendRecordStore; cards: BackendCardDirectory; settlements: BackendSettlementGateway } {
+function accountBackend(
+  env: CloudflareEnv,
+  account: RecordAccount,
+): { store: BackendRecordStore; cards: BackendCardDirectory; settlements: BackendSettlementGateway; recurring: BackendRecurringItemRepository } {
   if (!env.API_BASE_URL) throw new Error("API_BASE_URL 이 없어요");
   const api = new BackendApiClient(env.API_BASE_URL, env.EDGE_PROXY_SECRET || null, account.clientIp);
   const cards = new BackendCardDirectory(api, account.accessToken);
-  return { store: new BackendRecordStore(api, account.accessToken, cards), cards, settlements: new BackendSettlementGateway(api, account.accessToken) };
+  return {
+    store: new BackendRecordStore(api, account.accessToken, cards),
+    cards,
+    settlements: new BackendSettlementGateway(api, account.accessToken),
+    recurring: new BackendRecurringItemRepository(api, account.accessToken, cards),
+  };
 }
 
 // 서버: 체험판은 바인딩이 없으면 멈춘다(메모리 저장소로 대신하지 않음 — 로컬도 wrangler 로컬 D1 · R2를 쓴다)
@@ -232,9 +241,10 @@ export type AssistantServer = {
   save: SaveDraftsService;
   /** 패널을 열 때 읽는 것: 자주 적는 항목 · 채우지 않은 기록 · 고정지출 질문의 재료 */
   entry: GetAssistantEntryService;
-  /** 로그인한 계정은 null — 카드 · 고정지출은 5-4 전까지 앱에서만(85-login 5-2) */
-  registerCard: RegisterCardService | null;
-  recurring: { list: ListRecurringItemsService; register: RegisterRecurringItemService; update: UpdateRecurringItemService; remove: RemoveRecurringItemService } | null;
+  registerCard: RegisterCardService;
+  recurring: { list: ListRecurringItemsService; register: RegisterRecurringItemService; update: UpdateRecurringItemService; remove: RemoveRecurringItemService };
+  /** 「이번 달은 아니에요」를 서버에 남긴다(로그인한 계정 — 앱과 같은 값). 체험판은 null(브라우저가 기억한다, K14) */
+  skipMonth: ((id: string, month: string) => Promise<boolean>) | null;
   /** 문장 보내기 제한(같은 IP 1분 20회, K17) */
   sendLimiter: WriteRateLimiter;
   /** 저장 · 카드 등록 · 고정지출 등록 · 수정 · 삭제는 기록 쓰기 제한을 함께 쓴다 — 저장 확인 한 번 = 요청 1회. 로그인한 계정은 백엔드가 제한한다 */
@@ -259,16 +269,18 @@ export async function createAssistantServer(account: RecordAccount | null = null
   };
   const sendLimiter = new WriteRateLimiter(env.ASSISTANT_SEND_RATE_LIMITER);
   if (account) {
-    const { store, cards } = accountBackend(env, account);
+    const { store, cards, recurring } = accountBackend(env, account);
     const stats = new ListStatsReader((from, to) => store.between(from, to));
-    const recurring = new NoRecurringItems();
+    const ownedCards = new BackendCardRepository(cards);
     return {
-      interpret: new InterpretSentenceService(clock, ai, new BackendCardRepository(cards), recurring, new AnswerRecordQueryService(stats), { recurring: false, cardRegistration: false }),
+      interpret: new InterpretSentenceService(clock, ai, ownedCards, recurring, new AnswerRecordQueryService(stats)),
       save: new SaveDraftsService(store, stats, clock),
-      entry: new GetAssistantEntryService(stats, recurring, clock, false),
-      registerCard: null,
-      recurring: null,
+      entry: new GetAssistantEntryService(stats, recurring, clock),
+      registerCard: new RegisterCardService(ownedCards, clock),
+      recurring: recurringServices(recurring),
+      skipMonth: (id, month) => recurring.skipMonth(id, month),
       sendLimiter,
+      // 백엔드가 사용자마다 요청 수를 제한한다
       limiter: new WriteRateLimiter(),
     };
   }
@@ -280,14 +292,19 @@ export async function createAssistantServer(account: RecordAccount | null = null
     save: new SaveDraftsService(new D1RecordRepository(env.RECORDS_DB), stats, clock),
     entry: new GetAssistantEntryService(stats, recurring, clock),
     registerCard: new RegisterCardService(cards, clock),
-    recurring: {
-      list: new ListRecurringItemsService(recurring),
-      register: new RegisterRecurringItemService(recurring, clock),
-      update: new UpdateRecurringItemService(recurring, clock),
-      remove: new RemoveRecurringItemService(recurring),
-    },
+    recurring: recurringServices(recurring),
+    skipMonth: null,
     sendLimiter,
     limiter: new WriteRateLimiter(env.RECORDS_RATE_LIMITER),
+  };
+}
+
+function recurringServices(repository: RecurringItemRepository): AssistantServer["recurring"] {
+  return {
+    list: new ListRecurringItemsService(repository),
+    register: new RegisterRecurringItemService(repository, clock),
+    update: new UpdateRecurringItemService(repository, clock),
+    remove: new RemoveRecurringItemService(repository),
   };
 }
 
