@@ -10,7 +10,8 @@
   "gnb": {
     "menu": [{ "label": "소개", "target": "#empathy" }],
     "cta": "출시 알림 신청",
-    "_hidden": ["로그인", "차별점", "멤버십", "패밀리", "FAQ", "문의"]
+    "login": "로그인",
+    "_hidden": ["차별점", "멤버십", "패밀리", "FAQ", "문의"]
   },
   "hero": {
     "eyebrow": "직접 적으며 소비를 돌아보는 가계부",
@@ -218,6 +219,7 @@
   "mobileMenu": {
     "items": [{ "label": "소개", "target": "#empathy" }],
     "cta": "출시 알림 신청",
+    "login": "로그인",
     "note": "iOS · Android로 출시될 예정이에요"
   },
   "footer": {

@@ -1,3 +1,4 @@
+import { AppButton } from "@/components/common/AppButton";
 import { Logo } from "@/components/common/Logo";
 import { MobileMenu } from "@/components/interactive/MobileMenu";
 import { WaitlistButton } from "@/components/interactive/WaitlistButton";
@@ -25,6 +26,10 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-3">
+          {/* 로그인(오픈베타, 2026-12-04) — 좁은 화면은 메뉴 시트 안에 둔다(위쪽 막대가 좁아서) */}
+          <AppButton asChild variant="outline" className="hidden lg:inline-flex">
+            <a href="/app/login">{gnb.login}</a>
+          </AppButton>
           <WaitlistButton source="gnb">{gnb.cta}</WaitlistButton>
           <MobileMenu />
         </div>

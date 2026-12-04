@@ -9,8 +9,13 @@ import { Chip } from "./DashCard";
 const { calendar, form } = appContent;
 const cellBase = "flex h-21 flex-col justify-between rounded-sv-md border p-2.5 text-left";
 
+/** 로그인한 계정의 마무리 표시(85-login §11): 마무리한 날은 날짜에 도장(채운 원), 완벽한 주는 그 주 일요일 칸에 ★ */
+export type CalendarMarks = { settled: string[]; perfectWeekSundays: string[]; legend: string; perfectLabel: string; settledLabel: string };
+
 // 달력 칸(월요일 시작). 칸 금액은 그날 지출(0이면 비움). 다른 달 · 미래 날짜는 누를 수 없음 (§4-9)
-export function CalendarGrid({ c }: { c: MonthCalendar }) {
+export function CalendarGrid({ c, marks = null }: { c: MonthCalendar; marks?: CalendarMarks | null }) {
+  const settled = new Set(marks?.settled);
+  const perfect = new Set(marks?.perfectWeekSundays);
   return (
     <section className="rounded-sv-lg border border-sv-border-2 bg-sv-surface p-6">
       <div className="mb-5 flex flex-wrap gap-2">
@@ -31,8 +36,22 @@ export function CalendarGrid({ c }: { c: MonthCalendar }) {
           const inner = (
             <>
               <span className="flex items-center justify-between sv-text-label-13">
-                {cell.day}
-                {cell.isToday && <span className="rounded-sv-pill bg-sv-accent px-2 py-0.5 sv-text-caption-11 text-sv-on-accent">{calendar.today}</span>}
+                {settled.has(cell.date) ? (
+                  <span className="-m-1 flex size-6 items-center justify-center rounded-full bg-sv-accent text-sv-on-accent">
+                    {cell.day}
+                    <span className="sr-only">{marks?.settledLabel}</span>
+                  </span>
+                ) : (
+                  cell.day
+                )}
+                <span className="flex items-center gap-1">
+                  {perfect.has(cell.date) && (
+                    <span aria-label={marks?.perfectLabel} className="sv-text-label-13 text-sv-accent">
+                      ★
+                    </span>
+                  )}
+                  {cell.isToday && <span className="rounded-sv-pill bg-sv-accent px-2 py-0.5 sv-text-caption-11 text-sv-on-accent">{calendar.today}</span>}
+                </span>
               </span>
               <span className="truncate sv-text-mono-13 text-sv-text-2">{cell.amount ? formatAmount(cell.amount) : ""}</span>
             </>
@@ -73,6 +92,7 @@ export function CalendarGrid({ c }: { c: MonthCalendar }) {
             {calendar.selected}
           </span>
         </span>
+        {marks && <span className="hidden sv-text-support-13 text-sv-text-3 xl:inline">{marks.legend}</span>}
         <span>
           {calendar.average} <span className="ml-1 sv-text-mono-13 text-sv-text">{formatAmount(c.dailyAverage)}{form.won}</span>
         </span>

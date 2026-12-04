@@ -66,8 +66,9 @@ export class D1RecordRepository implements RecordRepository {
     return row && toEntry(row);
   }
 
-  async insert(entry: RecordEntry): Promise<void> {
+  async insert(entry: RecordEntry): Promise<RecordEntry> {
     await this.db.prepare(INSERT).bind(...values(entry)).run();
+    return entry;
   }
 
   async insertMany(entries: RecordEntry[]): Promise<number> {
@@ -77,9 +78,9 @@ export class D1RecordRepository implements RecordRepository {
     return results.reduce((n, r) => n + r.meta.changes, 0);
   }
 
-  async update(entry: RecordEntry): Promise<boolean> {
+  async update(entry: RecordEntry): Promise<RecordEntry | null> {
     const { meta } = await this.db.prepare(UPDATE).bind(...values(entry)).run();
-    return meta.changes > 0;
+    return meta.changes > 0 ? entry : null;
   }
 
   async delete(id: string): Promise<RecordEntry | null> {

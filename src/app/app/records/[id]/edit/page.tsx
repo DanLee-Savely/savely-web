@@ -4,7 +4,9 @@ import { RecordForm } from "@/components/app/RecordForm";
 import { appContent } from "@/content/app.content";
 import { RecordNotFoundError } from "@/domain/record/errors";
 import { RecordDate } from "@/domain/record/RecordDate";
-import { clock, createRecordsServer } from "@/infrastructure/container";
+import { clock } from "@/infrastructure/container";
+import { renderRecords } from "@/app/app/_records/server";
+import { formAccount } from "../../_formAccount";
 import { formatAmount, imageUrl } from "@/lib/recordFormat";
 import { updateRecord } from "../../actions";
 
@@ -13,7 +15,11 @@ const { form } = appContent;
 // 수정 /app/records/[id]/edit (§4-4). 등록과 같은 폼에 기존 값을 채운다. 「상세로」 · 「취소」는 상세로
 export default async function EditRecordPage({ params }: PageProps<"/app/records/[id]/edit">) {
   const { id } = await params;
-  const r = await (await createRecordsServer()).get.execute(id).catch((e) => {
+  const today = RecordDate.today(clock);
+  const { r, account } = await renderRecords(`/app/records/${id}/edit`, async (server) => ({
+    r: await server.get.execute(id),
+    account: await formAccount(server, today),
+  })).catch((e) => {
     if (e instanceof RecordNotFoundError) notFound();
     throw e;
   });
@@ -35,7 +41,8 @@ export default async function EditRecordPage({ params }: PageProps<"/app/records
       <PageHeader back={{ href: detail, label: form.backToDetail }} title={form.editTitle} />
       <RecordForm
         initial={draft}
-        today={RecordDate.today(clock)}
+        today={today}
+        account={account && { ...account, minDate: r.date < account.minDate ? r.date : account.minDate }}
         action={updateRecord.bind(null, r.id)}
         submitLabel={form.update}
         cancelHref={detail}

@@ -6,14 +6,14 @@ import { SummaryCard, WeeklyCard, WhereCard, WhyCard } from "@/components/app/Re
 import { StateMessage } from "@/components/app/StateMessage";
 import { AppButton } from "@/components/common/AppButton";
 import { appContent, fill } from "@/content/app.content";
-import { createRecordsServer } from "@/infrastructure/container";
+import { renderRecords } from "@/app/app/_records/server";
 
 const { report } = appContent;
 
 // 리포트 /app/report?month=YYYY-MM (§4-10). 금액 · 비율 · 막대는 지출만(M19), 예산 없음(M18)
 export default async function ReportPage({ searchParams }: PageProps<"/app/report">) {
   const { month } = await searchParams;
-  const r = await (await createRecordsServer()).report.execute(typeof month === "string" ? month : undefined);
+  const r = await renderRecords("/app/report", (server) => server.report.execute(typeof month === "string" ? month : undefined));
   const m = r.month;
   return (
     <>

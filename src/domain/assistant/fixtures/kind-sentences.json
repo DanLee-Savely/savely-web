@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "about": [
+      "대화로 기록하기 — 종류 머리말(수입·지출)과 「벌었어」가 든 문장 세트 (docs/record-chat-assist-additions.md §14).",
+      "문장은 지어낸 것이다. hdr-01 만 대표가 실제로 적은 문장이다(2026-11-26, 본인 확인).",
+      "이 세트의 「오늘」은 2026-11-24 이다. 테스트가 시계를 그 날로 고정한다.",
+      "묶음: hdr 머리말과 이어받기 · stop 이어받기가 멈추는 곳 · exp 「지출」 머리말 · goods 수입품 · earn 「벌었어」 · keep 바꾸지 않은 것.",
+      "형식은 record_chat_sentences_dates.json 과 같다. 전부 제품 판단이 들어간 문장이라 review: true 다.",
+      "이 세트는 웹으로 옮길 때도 같은 것을 쓴다(워크스페이스 CLAUDE.md §2)."
+  ],
+  "cases": [
+    {"id": "hdr-01", "text": "오늘 수입 2라운드 15만원 팁 3만원", "note": "대표가 실제로 적었다가 둘 다 지출로 잡힌 문장(2026-11-26). 머리말을 뒤 항목이 이어받는다.", "review": true, "expect": [{"kind": "income", "amount": 150000, "title": "2라운드", "date": "2026-11-24"}, {"kind": "income", "amount": 30000, "title": "팁", "date": "2026-11-24"}]},
+    {"id": "hdr-02", "text": "수입 15만원", "note": "머리말만 있으면 내용과 카테고리를 비운다 — 「기타」로 채우지 않는다.", "review": true, "expect": [{"kind": "income", "amount": 150000}]},
+    {"id": "hdr-03", "text": "2라운드 수입 15만원 팁 3만원", "note": "머리말은 건의 글자 어디에 있어도 된다.", "review": true, "expect": [{"kind": "income", "amount": 150000, "title": "2라운드"}, {"kind": "income", "amount": 30000, "title": "팁"}]},
+    {"id": "hdr-04", "text": "수입, 2라운드 15만원, 팁 3만원", "note": "머리말만 적은 조각도 뒤 항목의 종류다(알아듣지 못한 조각으로 세지 않는다).", "review": true, "expect": [{"kind": "income", "amount": 150000, "title": "2라운드"}, {"kind": "income", "amount": 30000, "title": "팁"}]},
+    {"id": "hdr-05", "text": "수입: 과외 20만원", "note": "쌍점이 붙어도 머리말이다. 지출 카테고리(교육)를 수입에 붙이지 않는다.", "review": true, "expect": [{"kind": "income", "amount": 200000, "title": "과외"}]},
+    {"id": "hdr-06", "text": "수입 2라운드 15만원\n커피 4500원", "note": "줄을 바꿔도 이어받지만, 지출 낱말이 있는 항목은 지출이다.", "review": true, "expect": [{"kind": "income", "amount": 150000, "title": "2라운드"}, {"kind": "expense", "amount": 4500, "categoryId": "cafe", "title": "커피"}]},
+    {"id": "hdr-07", "text": "어제 수입 팁 3만원 커피 4500원", "note": "날짜와 머리말을 함께 이어받는다.", "review": true, "expect": [{"kind": "income", "amount": 30000, "title": "팁", "date": "2026-11-23"}, {"kind": "expense", "amount": 4500, "categoryId": "cafe", "title": "커피", "date": "2026-11-23"}]},
+    {"id": "stop-01", "text": "수입 알바 15만원 점심 9천원", "note": "이어받기는 지출이 분명한 항목에서 멈춘다.", "review": true, "expect": [{"kind": "income", "amount": 150000, "title": "알바"}, {"kind": "expense", "amount": 9000, "categoryId": "food", "title": "점심"}]},
+    {"id": "stop-02", "text": "수입 팁 3만원, 엄마 용돈 드림 5만원", "note": "준 돈임을 알리는 낱말이 있으면 이어받지 않는다.", "review": true, "expect": [{"kind": "income", "amount": 30000, "title": "팁"}, {"kind": "expense", "amount": 50000, "title": "엄마 용돈 드림"}]},
+    {"id": "stop-03", "text": "수입 강의 30만원 교재 2만원", "review": true, "expect": [{"kind": "income", "amount": 300000, "title": "강의"}, {"kind": "expense", "amount": 20000, "categoryId": "education", "title": "교재"}]},
+    {"id": "stop-04", "text": "수입 월급 300만원 보너스 50만원", "note": "사전의 수입 낱말이 있으면 그 카테고리다.", "review": true, "expect": [{"kind": "income", "amount": 3000000, "categoryId": "salary", "title": "월급"}, {"kind": "income", "amount": 500000, "categoryId": "salary", "title": "보너스"}]},
+    {"id": "exp-01", "text": "수입 15만원, 지출 점심 9천원 택시 2만원", "note": "「지출」에서 지출로 돌아온다.", "review": true, "expect": [{"kind": "income", "amount": 150000}, {"kind": "expense", "amount": 9000, "categoryId": "food", "title": "점심"}, {"kind": "expense", "amount": 20000, "categoryId": "transport", "title": "택시"}]},
+    {"id": "exp-02", "text": "수입 2라운드 15만원 팁 3만원, 지출 주유 5만원", "review": true, "expect": [{"kind": "income", "amount": 150000, "title": "2라운드"}, {"kind": "income", "amount": 30000, "title": "팁"}, {"kind": "expense", "amount": 50000, "categoryId": "fuel", "title": "주유"}]},
+    {"id": "exp-03", "text": "지출 점심 9천원", "note": "머리말은 내용에서 뺀다.", "review": true, "expect": [{"kind": "expense", "amount": 9000, "categoryId": "food", "title": "점심"}]},
+    {"id": "goods-01", "text": "수입 맥주 2만원", "note": "「수입」 바로 뒤가 물건이면 수입품이다 — 번 돈이 아니다.", "review": true, "expect": [{"kind": "expense", "amount": 20000, "categoryId": "alcohol", "title": "수입 맥주"}]},
+    {"id": "goods-02", "text": "수입 과자 3천원", "note": "카테고리 사전에 없는 물건도 예외 낱말로 거른다.", "review": true, "expect": [{"kind": "expense", "amount": 3000, "title": "수입 과자"}]},
+    {"id": "goods-03", "text": "수입 커피 원두 2만원", "review": true, "expect": [{"kind": "expense", "amount": 20000, "categoryId": "cafe", "title": "수입 커피 원두"}]},
+    {"id": "goods-04", "text": "수입산 소고기 3만원", "note": "붙여 쓴 낱말은 머리말이 아니다.", "review": true, "expect": [{"kind": "expense", "amount": 30000, "categoryId": "food", "title": "수입산 소고기"}]},
+    {"id": "goods-05", "text": "수입차 수리 30만원", "review": true, "expect": [{"kind": "expense", "amount": 300000, "title": "수입차 수리"}]},
+    {"id": "earn-01", "text": "오늘 15만원 벌었어", "note": "「벌었어」는 그 항목을 수입으로 읽고 내용에서 뺀다.", "review": true, "expect": [{"kind": "income", "amount": 150000, "date": "2026-11-24"}]},
+    {"id": "earn-02", "text": "알바로 15만원 벌었어 점심 8천원", "note": "금액 바로 뒤의 「벌었어」는 그 금액의 말이다. 뒤로 이어받지 않는다.", "review": true, "expect": [{"kind": "income", "amount": 150000, "title": "알바로"}, {"kind": "expense", "amount": 8000, "categoryId": "food", "title": "점심"}]},
+    {"id": "earn-03", "text": "과외 20만원 벌었어, 택시 2만원", "review": true, "expect": [{"kind": "income", "amount": 200000, "title": "과외"}, {"kind": "expense", "amount": 20000, "categoryId": "transport", "title": "택시"}]},
+    {"id": "keep-01", "text": "팁 3만원 받음", "note": "「받음」은 수입 표시로 읽지 않는다(2026-11-26 대표 확인) — 「수입 팁 3만원」으로 적는다.", "review": true, "expect": [{"kind": "expense", "amount": 30000, "title": "팁 받음"}]},
+    {"id": "keep-02", "text": "마사지 받았어 5만원", "note": "「받았어」를 수입으로 읽으면 이 문장이 수입이 된다.", "review": true, "expect": [{"kind": "expense", "amount": 50000, "title": "마사지 받았어"}]},
+    {"id": "keep-03", "text": "월급 300만원 점심 9천원 택시 2만원", "note": "사전 낱말로 정해진 수입은 뒤로 이어받지 않는다 — 머리말만 이어받는다.", "review": true, "expect": [{"kind": "income", "amount": 3000000, "categoryId": "salary", "title": "월급"}, {"kind": "expense", "amount": 9000, "categoryId": "food", "title": "점심"}, {"kind": "expense", "amount": 20000, "categoryId": "transport", "title": "택시"}]},
+    {"id": "keep-04", "text": "수입 15만원 현금", "note": "지출이 아니면 결제수단을 비운다.", "review": true, "expect": [{"kind": "income", "amount": 150000}]}
+  ]
+}

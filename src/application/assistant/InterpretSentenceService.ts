@@ -5,6 +5,9 @@ import { HelpRequest } from "@/domain/assistant/HelpRequest";
 import type { KnownCard, ParsedDraft } from "@/domain/assistant/ParsedDraft";
 import { RecordQueryParser } from "@/domain/assistant/RecordQueryParser";
 import { RuleRecordParser } from "@/domain/assistant/RuleRecordParser";
+import { monthStart } from "@/domain/assistant/AssistantInsights";
+import { usableCards } from "@/domain/assistant/UsableCards";
+import type { RecordStatsReader } from "@/domain/record/RecordStatsReader";
 import { CardCommandParser } from "@/domain/card/CardCommandParser";
 import type { CardRepository } from "@/domain/card/OwnedCard";
 import { CategoryCatalog } from "@/domain/record/CategoryCatalog";
@@ -37,7 +40,8 @@ export type InterpretOutcome =
   | { type: "card"; reply: CardReply }
   /** 기록에서 숫자를 찾아 달라는 질문의 답. 읽기 전용이다 — 저장 · 수정 · 삭제와 이어지지 않는다 */
   | { type: "query"; reply: QueryReply }
-  | { type: "drafts"; result: InterpretResult };
+  /** cards: 고를 수 있는 카드(등록 카드 + 최근 기록의 카드, 앱 §15-1) — 화면이 「어떤 결제수단을 이용했나요?」 버튼을 만든다 */
+  | { type: "drafts"; result: InterpretResult; cards: KnownCard[] };
 
 /** 바깥 도우미(OpenAI) 쪽 준비물. 키가 없으면 organizer가 null이다 — 규칙만으로 정리한다 */
 export type AssistantAi = {
@@ -61,6 +65,9 @@ export type AssistantAi = {
 // ① ~ ③ · ⑤는 규칙으로만 읽는다(앱과 같다) — OpenAI로 보내지 않는다.
 // OpenAI는 보조다 — 규칙이 읽은 부분은 보내지 않고, 실패 · 한도 · 잔액 소진이면 ⑤를 건너뛴다(사용자에게 보이는 결과는 규칙만 쓴 것과 같다).
 // 입력 문장을 로그 · 오류에 싣지 않는다 — 실패는 ParseFailedError(이유 코드)로만 알린다
+/** 고를 수 있는 카드를 셀 때 읽는 최근 기록 수 상한 */
+const RECENT_ROWS = 2000;
+
 export class InterpretSentenceService {
   private readonly validator: DraftValidator;
 
@@ -70,17 +77,28 @@ export class InterpretSentenceService {
     private readonly cards: CardRepository,
     private readonly recurring: RecurringItemRepository,
     private readonly answer: AnswerRecordQueryService,
+    /** 있으면 최근 3개월 기록에 적은 카드 이름도 고를 수 있는 카드에 넣는다(앱 usable_cards, §15-1). 없으면 등록 카드만 */
+    private readonly stats: RecordStatsReader | null = null,
   ) {
     this.validator = new DraftValidator(clock);
   }
 
   async execute(command: InterpretCommand): Promise<InterpretOutcome> {
-    // 등록한 카드 — 문장에 이름이 그대로 있으면 카드 이름을 채운다
-    const known: KnownCard[] = (await this.cards.list()).map((c) => ({ name: c.name, method: c.method }));
+    // 고를 수 있는 카드 — 문장에 이름이 그대로 있으면 카드 이름을 채우고, 결제수단을 되물을 때 버튼이 된다
+    const known = await this.usableCards();
     const parser = new RuleRecordParser(known);
     // 길이 한도를 넘은 문장은 무엇으로도 읽지 않는다 — 기록 경로가 안내한다
     const routed = this.validator.acceptsInput(command.text) ? await this.route(command, parser) : null;
-    return routed ?? { type: "drafts", result: await this.drafts(command, parser, known.map((c) => c.name)) };
+    return routed ?? { type: "drafts", result: await this.drafts(command, parser, known.map((c) => c.name)), cards: known };
+  }
+
+  /** 등록 카드 + 최근 3개월(이번 달 포함) 기록에 적은 카드, 6장까지(등록 카드는 전부) */
+  private async usableCards(): Promise<KnownCard[]> {
+    const owned: KnownCard[] = (await this.cards.list()).map((c) => ({ name: c.name, method: c.method }));
+    if (!this.stats) return owned;
+    const today = RecordDate.today(this.clock);
+    const recent = await this.stats.recordsBetween(monthStart(today, 2), today, RECENT_ROWS);
+    return usableCards(owned, recent.map((e) => e.toData()));
   }
 
   /** ① ~ ⑤ 가운데 먼저 맞는 것. 기록으로 정리할 문장이면 null */

@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AppButton } from "@/components/common/AppButton";
 import { errorMessage } from "@/content/app.content";
-import { assistantContent, confirmLines, dateHeader, frequentChip, recurringDay, saveButton } from "@/content/assistant.content";
+import { assistantContent, confirmLines, dateHeader, frequentChip, paymentLabel, recurringDay, saveButton } from "@/content/assistant.content";
+import { chipButtonClass } from "@/components/app/ChipGroup";
 import type { RecurringItemData } from "@/domain/recurring/RecurringItem";
 import type { Assistant } from "@/hooks/useAssistant";
 import type { AssistantMessage, AssistantSession, DraftCard } from "@/interaction/AssistantSession";
@@ -163,6 +164,7 @@ export function AssistantPanel({ assistant, session }: { assistant: Assistant; s
           key={draftCard.id}
           card={draftCard}
           today={session.today}
+          cards={session.usableCards}
           onClose={() => setSheet(null)}
           onApply={(patch) => {
             assistant.change((s) => s.update(draftCard.id, patch));
@@ -292,7 +294,7 @@ function Message({ index, message: m, session, assistant, showActions, onSheet, 
         </div>
       );
     case "drafts":
-      return <Drafts cards={m.cards} notes={m.notes} session={session} onEdit={(id) => onSheet({ type: "draft", id })} change={change} />;
+      return <Drafts index={index} cards={m.cards} notes={m.notes} session={session} onEdit={(id) => onSheet({ type: "draft", id })} change={change} />;
     case "help":
       return <HelpView today={session.today} onExample={onExample} />;
     case "unfilled":
@@ -321,7 +323,9 @@ function Message({ index, message: m, session, assistant, showActions, onSheet, 
   }
 }
 
-function Drafts({ cards, notes, session, onEdit, change }: { cards: DraftCard[]; notes: string[]; session: AssistantSession; onEdit: (id: string) => void; change: Assistant["change"] }) {
+function Drafts({ index, cards, notes, session, onEdit, change }: { index: number; cards: DraftCard[]; notes: string[]; session: AssistantSession; onEdit: (id: string) => void; change: Assistant["change"] }) {
+  // 결제수단 되묻기(앱 §15) — 답을 기다리는 지출이 있으면 카드 아래에서 묻는다. 답하지 않아도 저장된다
+  const ask = session.paymentAsk(index);
   return (
     <div className="flex flex-col gap-2">
       {cards.length ? (
@@ -346,6 +350,24 @@ function Drafts({ cards, notes, session, onEdit, change }: { cards: DraftCard[];
       {notes.map((note) => (
         <p key={note} className="sv-text-support-13 text-sv-text-2">{note}</p>
       ))}
+      {ask.length > 0 && (
+        <div className="mt-1 flex flex-col gap-2" role="group" aria-label={c.payAsk}>
+          <p className={cn(bubble, "bg-sv-surface-2 text-sv-text")}>{c.payAsk}</p>
+          <div className="flex flex-wrap gap-2">
+            {ask.map((choice) => (
+              <button
+                key={`${choice.method}|${choice.cardName ?? ""}`}
+                type="button"
+                disabled={session.busy}
+                className={cn(chipButtonClass, "disabled:opacity-50")}
+                onClick={() => change((s) => s.answerPayment(index, choice))}
+              >
+                {paymentLabel(choice)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

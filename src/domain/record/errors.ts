@@ -52,6 +52,16 @@ export class RecordNotFoundError extends DomainError {
   readonly code = "RECORD_NOT_FOUND";
 }
 
+/** 하루 마무리를 한 날의 기록은 지우거나 날짜를 옮길 수 없다(로그인한 계정, 백엔드 settled_record_locked) */
+export class RecordLockedError extends DomainError {
+  readonly code = "RECORD_LOCKED";
+}
+
+/** 하루에 남길 수 있는 기록 수를 넘었다(로그인한 계정, 백엔드 daily_record_limit_exceeded) */
+export class DailyRecordLimitError extends DomainError {
+  readonly code = "DAILY_RECORD_LIMIT";
+}
+
 /** 칸별 오류 모음. 값은 위 오류들의 code */
 export class InvalidRecordError extends DomainError {
   readonly code = "INVALID_RECORD";

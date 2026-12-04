@@ -11,6 +11,7 @@ paths:
 - 화면 문구의 원본은 `docs/spec/content.json`이다. 임의로 바꾸지 않는다. 바꿔야 하면 사용자에게 먼저 묻는다.
 - 문구는 컴포넌트에 직접 쓰지 않고 `src/content/home.content.ts`에서 가져온다.
 - **포인트 명칭:** 소개 사이트에서는 「세이블리 포인트」만 쓴다. `SVX`는 쓰지 않는다(앱 · 로그인 후 화면 전용).
+  - 로그인 후 화면 문구는 `src/content/auth.content.ts` · `src/content/settle.content.ts` 에만 둔다(이 두 파일만 SVX 를 쓴다). 보상 단가 · 월 한도 숫자는 여기에도 적지 않는다 — 화면 숫자는 서버 값뿐
 - **금지 표현:** 가상자산, 토큰, 코인, 블록체인, 출금, 현금처럼, 정액 보장, 수익, 투자
   - 예외: /app 수입 카테고리 이름 「이자수익」(앱 · 서버 값과 같은 이름, 사용자 2026-11-10). 보상 · 포인트 설명에는 여전히 「수익」을 쓰지 않는다
 - **마켓:** 오픈 날짜를 쓰지 않는다. 「마켓이 열리면」으로만 쓴다. 마켓은 만 19세 미만이 이용할 수 없으므로 「누구나」처럼 이와 어긋나는 표현을 쓰지 않는다.
@@ -23,5 +24,9 @@ paths:
 - **금융 문해력 표현:** 「한국은 금융 문해력이 낮다」라고 쓰지 않는다(전체 점수는 OECD 평균보다 높음). 낮은 것은 태도 · 점검 · 장기 목표 · 디지털 영역이다. 문제 수치에 「때문에」 같은 인과 표현을 붙이지 않는다(00-decisions A9 · A10).
 - 커밋 전 점검:
 ```bash
-grep -rnE "가상자산|토큰|코인|블록체인|출금|현금처럼|정액 보장|수익|투자|SVX|무료회원" src/content src/components src/app | grep -v "이자수익" && echo "금지 표현 발견" || echo "OK"
+# 1) 화면 문구 금지어 — 코드 주석은 빼고 본다(「접속 토큰」 같은 기술 용어는 예외, 루트 CLAUDE.md §3). 「이자수익」은 카테고리 이름 예외
+C='^[^:]+:[0-9]+:[[:space:]]*(//|/?\*)'
+grep -rnE "가상자산|토큰|코인|블록체인|출금|현금처럼|정액 보장|수익|투자|무료회원" src/content src/components src/app | grep -v "이자수익" | grep -vE "$C" && echo "금지 표현 발견" || echo "OK"
+# 2) SVX 는 로그인 후 화면 문구 파일에만(00-decisions L3 · 85-login §11). 소개 사이트 · 체험판에는 쓰지 않는다
+grep -rn "SVX" src/content src/components src/app | grep -vE "^src/content/(auth|settle)\.content\.ts:" | grep -vE "$C" && echo "SVX 발견" || echo "OK"
 ```

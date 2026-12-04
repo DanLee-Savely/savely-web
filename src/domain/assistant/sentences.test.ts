@@ -52,6 +52,29 @@ describe("날짜 문장 세트 29건 (오늘 = 2026-11-24)", () => {
   });
 });
 
+describe("구분 머리말 문장 세트 — 「수입」 · 「지출」 · 「벌었어」 (오늘 = 2026-11-24, 앱 ec29a2b)", () => {
+  const cases = load<RecordCase>("kind-sentences.json");
+  it("26건", () => expect(cases).toHaveLength(26));
+  // 날짜 낱말(`오늘` `어제`)이 든 문장은 기대값에 날짜가 있다 — 그때만 날짜까지 본다
+  it.each(cases.map((c) => [c.id, c.text, c] as const))("%s  %s", (_id, _text, c) => {
+    const got = runRecord(c, "2026-11-24");
+    expect(got.drafts.map((d, i) => ({ ...d, date: c.expect[i] && "date" in c.expect[i] ? d.date : null }))).toEqual(c.expect.map(full));
+    if (c.unparsed) expect(got.unparsed).toEqual(c.unparsed);
+  });
+});
+
+describe("결제수단 문장 세트 25건 — 조사 · 이름 없이 적은 카드 (오늘 = 2026-11-24, 앱 §15)", () => {
+  const cases = load<RecordCase>("payment-sentences.json");
+  it("25건이고 번호가 겹치지 않는다", () => {
+    expect(cases).toHaveLength(25);
+    expect(new Set(cases.map((c) => c.id)).size).toBe(25);
+  });
+  it.each(cases.map((c) => [c.id, c.text, c] as const))("%s  %s", (_id, _text, c) => {
+    const got = runRecord(c, "2026-11-24");
+    expect(got.drafts.map((d) => ({ ...d, date: null }))).toEqual(c.expect.map(full));
+  });
+});
+
 describe("고정지출 문장 세트 59건 (오늘 = 2026-11-25)", () => {
   const cases = load<RecurringCase>("recurring-sentences.json");
   const parser = new RecurringCommandParser(new RuleRecordParser());

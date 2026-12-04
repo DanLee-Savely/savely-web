@@ -101,5 +101,9 @@
 
 ## 문구 규칙 자동 점검
 ```bash
-grep -rnE "가상자산|토큰|코인|블록체인|출금|현금처럼|정액 보장|수익|투자|SVX|무료회원" src/content src/components src/app && echo "금지 표현 발견" || echo "OK"
+# 1) 화면 문구 금지어 — 코드 주석은 빼고 본다(「접속 토큰」 같은 기술 용어는 예외, 루트 CLAUDE.md §3). 「이자수익」은 카테고리 이름 예외
+C='^[^:]+:[0-9]+:[[:space:]]*(//|/?\*)'
+grep -rnE "가상자산|토큰|코인|블록체인|출금|현금처럼|정액 보장|수익|투자|무료회원" src/content src/components src/app | grep -v "이자수익" | grep -vE "$C" && echo "금지 표현 발견" || echo "OK"
+# 2) SVX 는 로그인 후 화면 문구 파일에만(00-decisions L3 · 85-login §11). 소개 사이트 · 체험판에는 쓰지 않는다
+grep -rn "SVX" src/content src/components src/app | grep -vE "^src/content/(auth|settle)\.content\.ts:" | grep -vE "$C" && echo "SVX 발견" || echo "OK"
 ```

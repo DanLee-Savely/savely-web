@@ -3,7 +3,7 @@ import { DomainError } from "@/domain/DomainError";
 import type { Clock } from "@/domain/record/Clock";
 import { RecordDate } from "@/domain/record/RecordDate";
 import { type RecordDraft, RecordEntry } from "@/domain/record/RecordEntry";
-import type { RecordRepository } from "@/domain/record/RecordRepository";
+import type { RecordStore } from "@/domain/record/RecordRepository";
 import type { RecordStatsReader } from "@/domain/record/RecordStatsReader";
 
 /** 저장할 초안 카드 한 장 — 화면에서 온 값이라 믿지 않는다. id는 브라우저가 카드마다 만든 UUID다(80 K16) */
@@ -20,6 +20,8 @@ export type DraftSaveItem = {
   reason: string | null;
   feeling: string | null;
   memo: string | null;
+  /** 「기록할게요」로 만든 카드면 그 고정지출 id — 로그인한 계정만 서버에 연결로 남는다(85-login §12). 꼴이 틀리면 버린다 */
+  recurringItemId?: string | null;
 };
 export type SaveDraftsCommand = { items: DraftSaveItem[]; screenDate: string };
 export type SaveDraftsResult = {
@@ -43,7 +45,7 @@ export class SaveDraftsService {
   private readonly validator: DraftValidator;
 
   constructor(
-    private readonly repository: RecordRepository,
+    private readonly repository: RecordStore,
     private readonly stats: RecordStatsReader,
     private readonly clock: Clock,
   ) {
@@ -52,7 +54,8 @@ export class SaveDraftsService {
 
   async execute({ items, screenDate }: SaveDraftsCommand): Promise<SaveDraftsResult> {
     const entries = this.toEntries(items, screenDate);
-    await this.repository.insertMany(entries);
+    const links = new Map(items.flatMap((i) => (i.recurringItemId && RecordEntry.isId(i.recurringItemId) ? [[i.id, i.recurringItemId] as const] : [])));
+    await this.repository.insertMany(entries, links);
     const days = SaveDraftsService.countByDate(entries);
     const only = days.length === 1 ? days[0].date : null;
     return { count: entries.length, days, dayExpense: only ? ((await this.stats.dailyExpense(only, only))[only] ?? 0) : null };

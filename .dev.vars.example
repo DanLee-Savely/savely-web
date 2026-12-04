@@ -4,3 +4,14 @@
 
 # 대화로 기록하기: 규칙 파서가 읽지 못한 부분을 정리하는 OpenAI API 키 (docs/spec/80-record-assistant.md §6-5). 비워 두면 규칙만으로 정리한다
 OPENAI_API_KEY=
+
+# 로그인 (docs/spec/85-login.md). 로컬에서 카카오 · 구글 로그인을 시험할 때 채운다 — Apple 은 localhost 를 받지 않아 배포 주소에서만 된다
+# 세션 쿠키 암호화 키(base64 32바이트): openssl rand -base64 32
+SESSION_SECRET=
+# 백엔드와 나누는 공유 비밀(32자 이상). 로컬 백엔드의 EDGE_PROXY_SECRET 과 같은 값
+EDGE_PROXY_SECRET=
+# 카카오 개발자 콘솔 [보안] 클라이언트 시크릿 · 구글 콘솔 웹 클라이언트의 보안 비밀
+KAKAO_CLIENT_SECRET=
+GOOGLE_CLIENT_SECRET=
+# 백엔드 주소. 로컬 백엔드는 3000 번 포트라 웹은 다른 포트로 띄운다(npm run dev -- -p 3002)
+API_BASE_URL=http://localhost:3000
