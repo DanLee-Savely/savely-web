@@ -9,6 +9,7 @@ import type { DraftSaveItem } from "@/application/assistant/SaveDraftsService";
 import { assistantContent } from "@/content/assistant.content";
 import type { FrequentItem } from "@/domain/assistant/AssistantInsights";
 import { DRAFT_LIMITS, DraftValidator } from "@/domain/assistant/DraftValidator";
+import { matchPaymentAnswer } from "@/domain/assistant/PaymentAsk";
 import { type RecurringDue, type RecurringInput, RecurringItem } from "@/domain/recurring/RecurringItem";
 import { assistantFunnel, clock } from "@/infrastructure/container";
 import { AssistantSession, type DraftCard, type EntryBlock, type RecurringCard } from "@/interaction/AssistantSession";
@@ -92,6 +93,14 @@ export function useAssistant(today: string) {
 
   const send = async () => {
     if (!session) return;
+    // 결제수단을 묻는 중에 선택지 이름만 적었으면(「우리카드로」 · 「현금이요」) 답이다 — 서버에 보내지 않는다(앱 판정 0번, §15)
+    const asking = session.askingPayment;
+    const answer = asking === null || session.busy ? null : matchPaymentAnswer(input, session.paymentAsk(asking));
+    if (asking !== null && answer) {
+      change((s) => s.answerPayment(asking, answer, input));
+      setInput("");
+      return;
+    }
     const sent = session.send(input);
     if (sent === session) return;
     const text = input.trim();

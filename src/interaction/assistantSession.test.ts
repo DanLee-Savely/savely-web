@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { QueryListItem, QueryReply } from "@/application/assistant/AnswerRecordQueryService";
 import type { InterpretedDraft, InterpretResult } from "@/application/assistant/InterpretSentenceService";
 import type { RecordQuery } from "@/domain/assistant/RecordQueryParser";
+import { paymentLabel } from "@/content/assistant.content";
+import { CheckedRecordParser, DraftValidator } from "@/domain/assistant/DraftValidator";
+import { RuleRecordParser } from "@/domain/assistant/RuleRecordParser";
 import { AssistantSession } from "./AssistantSession";
 
 const TODAY = "2026-11-24";
@@ -261,5 +264,74 @@ describe("AssistantSession — 대화로 물어보기(H)", () => {
     const s = ask(ready, answered(query(), 3, 20000));
     expect([s.phase, s.pending.length, s.messages.at(-1)?.type]).toEqual(["draftsReady", 1, "answer"]);
     expect(s.saveGroups).toHaveLength(1);
+  });
+});
+
+// 결제수단 되묻기 — 앱 test/payment_ask_test.dart 「대화 세션」과 같은 규칙(앱 §15)
+describe("결제수단 되묻기", () => {
+  const woori = { name: "우리카드", method: "credit_card" };
+  const samsung = { name: "삼성카드", method: "credit_card" };
+  const toss = { name: "토스뱅크", method: "check_card" };
+  const sentence = (text: string, cards = [woori, samsung]) => {
+    const clock = { now: () => new Date(`${TODAY}T03:00:00Z`) };
+    const parsed = new CheckedRecordParser(new RuleRecordParser(cards), new DraftValidator(clock), clock).parse(text);
+    return start().send(text).receiveOutcome({ type: "drafts", result: { ...parsed, drafts: parsed.drafts.map((d) => ({ ...d, ai: false })) }, cards }, newId);
+  };
+  const labels = (s: AssistantSession) => (s.askingPayment === null ? [] : s.paymentAsk(s.askingPayment).map(paymentLabel));
+  const choice = (s: AssistantSession, label: string) => s.paymentAsk(s.askingPayment!).find((x) => paymentLabel(x) === label)!;
+
+  it("결제수단이 없는 지출이면 카드 · 현금 · 계좌이체로 묻는다 — 카드가 한 장이어도 넘겨짚지 않는다", () => {
+    expect(labels(sentence("점심 9천원"))).toEqual(["우리카드", "삼성카드", "현금", "계좌이체"]);
+    const one = sentence("점심 9천원", [woori]);
+    expect([labels(one), one.pending[0].cardName]).toEqual([["우리카드", "현금", "계좌이체"], null]);
+  });
+
+  it("카드를 고르면 결제수단과 카드 이름이 채워지고 질문이 사라진다. 현금이면 카드 이름 없음", () => {
+    const s = sentence("점심 9천원");
+    const card = s.answerPayment(s.askingPayment!, choice(s, "우리카드"));
+    expect([card.pending[0].paymentMethod, card.pending[0].cardName, card.askingPayment]).toEqual(["credit_card", "우리카드", null]);
+    const cash = s.answerPayment(s.askingPayment!, choice(s, "현금"));
+    expect([cash.pending[0].paymentMethod, cash.pending[0].cardName]).toEqual(["cash", null]);
+  });
+
+  it("한 문장의 지출 여러 건은 한 번 물어 모두 채우고, 결제수단을 적은 건은 건드리지 않는다", () => {
+    const two = sentence("점심 9천원 커피 4500원");
+    expect(two.answerPayment(two.askingPayment!, choice(two, "우리카드")).pending.map((x) => x.cardName)).toEqual(["우리카드", "우리카드"]);
+    const mixed = sentence("점심 9천원 현금, 커피 4500원");
+    const filled = mixed.answerPayment(mixed.askingPayment!, choice(mixed, "우리카드"));
+    expect(filled.pending.map((x) => [x.paymentMethod, x.cardName])).toEqual([["cash", null], ["credit_card", "우리카드"]]);
+  });
+
+  it("수입에는 · 결제수단을 적었으면 묻지 않는다", () => {
+    expect(sentence("수입 알바 15만원").askingPayment).toBeNull();
+    expect(sentence("점심 9천원 현금으로").askingPayment).toBeNull();
+    expect(sentence("커피 4500원 우리카드로").askingPayment).toBeNull();
+  });
+
+  it("「카드로」만 적었고 카드가 여러 장이면 카드만 놓고 묻고, 한 장이면 묻지 않고 그 카드다", () => {
+    expect(labels(sentence("카드로 점심 9천원"))).toEqual(["우리카드", "삼성카드"]);
+    const one = sentence("카드로 점심 9천원", [toss]);
+    expect([one.askingPayment, one.pending[0].paymentMethod, one.pending[0].cardName]).toEqual([null, "check_card", "토스뱅크"]);
+  });
+
+  it("글자로 답하면 말풍선과 채웠다는 안내가 붙고, 버튼으로 답하면 더하지 않는다", () => {
+    const s = sentence("점심 9천원");
+    const typed = s.answerPayment(s.askingPayment!, choice(s, "우리카드"), "우리카드로");
+    expect(typed.messages.slice(-2)).toEqual([{ type: "user", text: "우리카드로" }, { type: "notice", text: "결제수단에 「우리카드」 적었어요", offerManual: false }]);
+    expect(s.answerPayment(s.askingPayment!, choice(s, "현금")).messages).toHaveLength(s.messages.length);
+  });
+
+  it("수정 시트에서 결제수단을 채우거나 카드를 지우면 질문이 사라진다. 자주 적는 항목 · 기록할게요 카드는 묻지 않는다", () => {
+    const s = sentence("점심 9천원");
+    expect(s.update(s.pending[0].id, { paymentMethod: "other" }).askingPayment).toBeNull();
+    expect(s.remove(s.pending[0].id).askingPayment).toBeNull();
+    const chip = s.answerPayment(s.askingPayment!, choice(s, "현금")).addDraft({ kind: "expense", amount: 4500, categoryId: "cafe", title: "커피", paymentMethod: null, cardName: null, date: null }, newId);
+    expect(chip.askingPayment).toBeNull();
+  });
+
+  it("답하지 않아도 저장할 수 있다 — 결제수단은 빈 채로. 수정 시트의 카드 칩은 고를 수 있는 카드다", () => {
+    const s = sentence("점심 9천원");
+    expect(s.saveGroups[0].cards[0].paymentMethod).toBeNull();
+    expect(s.usableCards).toEqual([woori, samsung]);
   });
 });

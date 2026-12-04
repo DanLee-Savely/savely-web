@@ -273,7 +273,7 @@ export async function createAssistantServer(account: RecordAccount | null = null
     const stats = new ListStatsReader((from, to) => store.between(from, to));
     const ownedCards = new BackendCardRepository(cards);
     return {
-      interpret: new InterpretSentenceService(clock, ai, ownedCards, recurring, new AnswerRecordQueryService(stats)),
+      interpret: new InterpretSentenceService(clock, ai, ownedCards, recurring, new AnswerRecordQueryService(stats), stats),
       save: new SaveDraftsService(store, stats, clock),
       entry: new GetAssistantEntryService(stats, recurring, clock),
       registerCard: new RegisterCardService(ownedCards, clock),
@@ -288,7 +288,7 @@ export async function createAssistantServer(account: RecordAccount | null = null
   const cards = new D1CardRepository(env.RECORDS_DB);
   const recurring = new D1RecurringItemRepository(env.RECORDS_DB);
   return {
-    interpret: new InterpretSentenceService(clock, ai, cards, recurring, new AnswerRecordQueryService(stats)),
+    interpret: new InterpretSentenceService(clock, ai, cards, recurring, new AnswerRecordQueryService(stats), stats),
     save: new SaveDraftsService(new D1RecordRepository(env.RECORDS_DB), stats, clock),
     entry: new GetAssistantEntryService(stats, recurring, clock),
     registerCard: new RegisterCardService(cards, clock),

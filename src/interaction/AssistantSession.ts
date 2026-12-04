@@ -1,9 +1,10 @@
 import type { CardReply, InterpretOutcome, InterpretResult, RecurringReply } from "@/application/assistant/InterpretSentenceService";
 import type { QueryListItem, QueryReply } from "@/application/assistant/AnswerRecordQueryService";
-import { assistantContent, cardRegistered, draftsReady, greeting, queryAnswer, recurringRegistered, savedSummary, unparsedNote } from "@/content/assistant.content";
+import { assistantContent, cardRegistered, draftsReady, greeting, paymentFilled, paymentLabel, queryAnswer, recurringRegistered, savedSummary, unparsedNote } from "@/content/assistant.content";
+import { choiceApplies, choicesFor, needsPaymentAnswer, type PaymentChoice, paymentChoices } from "@/domain/assistant/PaymentAsk";
 import type { UnfilledRecords } from "@/domain/assistant/AssistantInsights";
 import { DRAFT_LIMITS } from "@/domain/assistant/DraftValidator";
-import type { ParsedDraft, ParseFailure } from "@/domain/assistant/ParsedDraft";
+import type { KnownCard, ParsedDraft, ParseFailure } from "@/domain/assistant/ParsedDraft";
 import type { RecordQuery } from "@/domain/assistant/RecordQueryParser";
 import { CategoryCatalog } from "@/domain/record/CategoryCatalog";
 import type { RecurringDraft } from "@/domain/recurring/RecurringCommandParser";
@@ -23,6 +24,11 @@ export type DraftCard = ParsedDraft & {
   ai: boolean;
   /** 저장을 마친 카드는 더 고치지 못한다 */
   saved: boolean;
+  /**
+   * 결제수단을 되물을 카드인가 — 문장에서 정리한 카드만(앱 §15). 「자주 적는 항목」 칩 · 고정지출 「기록할게요」 카드는 지난 값을
+   * 그대로 쓰므로 묻지 않는다. 없으면 묻지 않는다
+   */
+  askPay?: boolean;
 };
 
 /**
@@ -46,8 +52,11 @@ export type AssistantMessage =
   | { type: "notice"; text: string; offerManual: boolean }
   /** 사용자가 보낸 문장. 화면에 보여 주기만 하고 저장하지 않는다 */
   | { type: "user"; text: string }
-  /** 도우미가 정리한 초안 카드 묶음. notes는 카드 아래에 덧붙이는 안내(알아듣지 못한 부분, 뺀 항목 등) */
-  | { type: "drafts"; cards: DraftCard[]; notes: string[] }
+  /**
+   * 도우미가 정리한 초안 카드 묶음. notes는 카드 아래에 덧붙이는 안내(알아듣지 못한 부분, 뺀 항목 등).
+   * payChoices: 이 문장의 결제수단 선택지 전부(앱 §15). 지금 보여 줄 것은 AssistantSession.paymentAsk 가 고른다 — 비면 묻지 않는다
+   */
+  | { type: "drafts"; cards: DraftCard[]; notes: string[]; payChoices?: PaymentChoice[] }
   /** 저장 완료 요약. date는 「달력에서 확인」이 갈 날짜 */
   | { type: "saved"; text: string; date: string }
   /** 「할 수 있는 일」 안내 — 목록과 예시 문장(F) */
@@ -114,7 +123,7 @@ export class AssistantSession {
   /** 문장 한 번의 결과를 받는다 — 도움말 · 고정지출 · 카드 등록 · 기록 초안 가운데 하나 */
   receiveOutcome(outcome: InterpretOutcome, newId: () => string): AssistantSession {
     if (this.phase !== "parsing") return this;
-    if (outcome.type === "drafts") return this.receive(outcome.result, newId);
+    if (outcome.type === "drafts") return this.receive(outcome.result, newId, outcome.cards);
     const reply =
       outcome.type === "help" ? [{ type: "help" } as const]
       : outcome.type === "card" ? cardMessages(outcome.reply, newId)
@@ -124,8 +133,8 @@ export class AssistantSession {
     return this.with([...this.messages, ...reply], this.pending.length ? "draftsReady" : "idle");
   }
 
-  /** 정리 결과를 받는다. 검증을 통과한 초안만 카드가 된다. [newId]는 카드 번호(UUID)를 만든다 */
-  receive(result: InterpretResult, newId: () => string): AssistantSession {
+  /** 정리 결과를 받는다. 검증을 통과한 초안만 카드가 된다. [newId]는 카드 번호(UUID)를 만든다. [cards]는 결제수단을 되물을 때의 고를 수 있는 카드 */
+  receive(result: InterpretResult, newId: () => string, cards: readonly KnownCard[] = []): AssistantSession {
     if (this.phase !== "parsing") return this;
     if (!result.drafts.length) {
       // 날짜 탓에 뺀 것은 못 알아들은 것이 아니다
@@ -142,8 +151,9 @@ export class AssistantSession {
       ...(result.invalidDateCount > 0 ? [c.invalidDate] : []),
       ...(cut > 0 ? [c.tooMany] : []),
     ];
-    const cards = taken.map((d): DraftCard => ({ ...d, id: newId(), reason: null, feeling: null, memo: null, saved: false }));
-    return new AssistantSession(this.screenDate, this.today, [...this.messages, notice(draftsReady(cards.length)), { type: "drafts", cards, notes }], "draftsReady", 0);
+    const drafts = taken.map((d): DraftCard => ({ ...d, id: newId(), reason: null, feeling: null, memo: null, saved: false, askPay: true }));
+    const message: AssistantMessage = { type: "drafts", cards: drafts, notes, payChoices: paymentChoices(cards) };
+    return new AssistantSession(this.screenDate, this.today, [...this.messages, notice(draftsReady(drafts.length)), message], "draftsReady", 0);
   }
 
   /** 정리하지 못했다(길이 초과 · 요청 제한 · 서버 오류). 길이 초과 · 요청 제한은 「못 알아들음」 횟수에 세지 않는다 */
@@ -162,6 +172,53 @@ export class AssistantSession {
     const streak = this.failStreak + (countsAsMiss ? 1 : 0);
     const phase = this.pending.length ? "draftsReady" : "parseFailed";
     return new AssistantSession(this.screenDate, this.today, [...this.messages, notice(text, streak >= 2)], phase, streak);
+  }
+
+  // ── 결제수단 되묻기 (앱 §15) ─────────────────────────────
+
+  /**
+   * [index]번 메시지(초안 묶음)에서 지금 보여 줄 선택지. 비었으면 묻지 않는다.
+   * 답을 기다리는 카드: 문장에서 정리했고 아직 저장하지 않은 지출 가운데 결제수단이 비었거나 「카드」라고만 적은 것.
+   * 수정 시트에서 결제수단을 채우거나 카드를 지우면 저절로 사라진다(값에서 다시 계산한다)
+   */
+  paymentAsk(index: number): PaymentChoice[] {
+    const m = this.messages[index];
+    if (m?.type !== "drafts" || !m.payChoices?.length) return [];
+    const hasCards = m.payChoices.some((x) => x.cardName !== null);
+    const waiting = m.cards.filter((x) => x.askPay && !x.saved && needsPaymentAnswer({ isExpense: x.kind === "expense", method: x.paymentMethod, cardName: x.cardName, hasCards }));
+    return choicesFor(m.payChoices, waiting.map((x) => x.paymentMethod));
+  }
+
+  /** 고를 수 있는 카드(가장 최근에 정리한 문장 기준) — 초안 수정 시트의 카드 칩(앱 §15-1). 아직 정리한 문장이 없으면 빈 목록 */
+  get usableCards(): KnownCard[] {
+    for (let i = this.messages.length - 1; i >= 0; i--) {
+      const m = this.messages[i];
+      if (m.type === "drafts" && m.payChoices) return m.payChoices.flatMap((x) => (x.cardName ? [{ name: x.cardName, method: x.method }] : []));
+    }
+    return [];
+  }
+
+  /** 지금 묻고 있는 초안 묶음(가장 최근 것)의 자리. 없으면 null — 글자로 답했는지 볼 때 쓴다 */
+  get askingPayment(): number | null {
+    for (let i = this.messages.length - 1; i >= 0; i--) if (this.paymentAsk(i).length) return i;
+    return null;
+  }
+
+  /**
+   * 결제수단에 답했다 — 그 묶음에서 답을 기다리던 카드 전부에 채운다(결제수단을 직접 적은 카드는 건드리지 않는다).
+   * 카드를 고르면 그 카드의 종류(신용 · 체크)도 정해진다. [userText]가 있으면 글자로 답한 것 — 말풍선과 「결제수단에 「○○」 적었어요」를 붙인다
+   */
+  answerPayment(index: number, choice: PaymentChoice, userText?: string): AssistantSession {
+    const m = this.messages[index];
+    if (m?.type !== "drafts" || this.busy || !this.paymentAsk(index).length) return this;
+    const hasCards = (m.payChoices ?? []).some((x) => x.cardName !== null);
+    const cards = m.cards.map((x) => {
+      const waiting = x.askPay && !x.saved && needsPaymentAnswer({ isExpense: x.kind === "expense", method: x.paymentMethod, cardName: x.cardName, hasCards });
+      return waiting && choiceApplies(choice, x.paymentMethod) ? { ...x, paymentMethod: choice.method, cardName: choice.cardName } : x;
+    });
+    const filled = this.with(this.messages.map((msg, i) => (i === index ? { ...m, cards } : msg)), this.phase);
+    if (userText === undefined) return filled;
+    return filled.with([...filled.messages, { type: "user", text: userText.trim() }, notice(paymentFilled(paymentLabel(choice)))], filled.phase);
   }
 
   // ── 진입 블록 · 칩 (A · B · C · F) ─────────────────────────────
