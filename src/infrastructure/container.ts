@@ -25,6 +25,23 @@ import { GtagAnalytics, type GtagWindow } from "./analytics/GtagAnalytics";
 import { InternalTraffic } from "./analytics/InternalTraffic";
 import { NaverAnalyticsScript, type NaverWindow } from "./analytics/NaverAnalyticsScript";
 import { NoopAnalytics } from "./analytics/NoopAnalytics";
+import { CloseAccountService } from "@/application/auth/CloseAccountService";
+import { CompleteLoginService } from "@/application/auth/CompleteLoginService";
+import { GetAccountService } from "@/application/auth/GetAccountService";
+import { GetSignupStepService } from "@/application/auth/GetSignupStepService";
+import { LogoutService } from "@/application/auth/LogoutService";
+import { RefreshSessionService } from "@/application/auth/RefreshSessionService";
+import { SaveConsentsService } from "@/application/auth/SaveConsentsService";
+import { SaveNicknameService } from "@/application/auth/SaveNicknameService";
+import { StartLoginService } from "@/application/auth/StartLoginService";
+import type { AuthProvider } from "@/domain/auth/AuthProvider";
+import type { CookieSealer, OAuthProviderClient } from "@/domain/auth/ports";
+import { AesGcmCookieSealer } from "./auth/AesGcmCookieSealer";
+import { BackendAccountGateway } from "./auth/BackendAccountGateway";
+import { BackendApiClient } from "./auth/BackendApiClient";
+import { AppleOAuthClient, GoogleOAuthClient, KakaoOAuthClient } from "./auth/oauthClients";
+import { WebCryptoRandom } from "./auth/WebCryptoRandom";
+import { WebDeviceInfoFactory } from "./auth/WebDeviceInfoFactory";
 import { VisitGate } from "./analytics/VisitGate";
 import { D1AssistantUsage } from "./assistant/D1AssistantUsage";
 import { D1CardRepository } from "./assistant/D1CardRepository";
@@ -196,4 +213,64 @@ export async function createAssistantServer(): Promise<AssistantServer> {
     sendLimiter: new WriteRateLimiter(env.ASSISTANT_SEND_RATE_LIMITER),
     limiter: new WriteRateLimiter(env.RECORDS_RATE_LIMITER),
   };
+}
+
+// 로그인 (85-login). 브라우저는 백엔드를 직접 부르지 않는다 — 이 서버(Worker)가 토큰을 들고 대신 부른다(통합 가이드 3절)
+// 쿠키 읽기 · 쓰기(next/headers)는 여기 두지 않는다 — 이 파일은 브라우저 코드도 가져다 쓴다. 쿠키는 src/app/app/_auth 가 맡는다
+
+/** 웹 기기 정보의 app_version(x.y.z) — package.json 의 version 과 같게 둔다 */
+const WEB_APP_VERSION = "0.1.0";
+
+export type AuthServer = {
+  /** 이 배포에서 쓸 수 있는 로그인 수단(키가 있는 것만) */
+  providers: readonly AuthProvider[];
+  sealer: CookieSealer;
+  device: WebDeviceInfoFactory;
+  start: StartLoginService;
+  complete: CompleteLoginService;
+  refresh: RefreshSessionService;
+  logout: LogoutService;
+  step: GetSignupStepService;
+  account: GetAccountService;
+  saveNickname: SaveNicknameService;
+  saveConsents: SaveConsentsService;
+  close: CloseAccountService;
+};
+
+/**
+ * [origin] 은 이 요청의 사이트 주소(https://www.savelyglobal.com · http://localhost:3002) — 돌아오는 주소를 만든다.
+ * 콘솔에 등록하지 않은 주소면 제공자가 거절하므로 Host 를 바꿔 보내도 다른 곳으로 새지 않는다.
+ * [clientIp] 는 CF-Connecting-IP — 백엔드 요청 제한이 사용자 단위로 걸리게 넘긴다.
+ * 세션 키 · 백엔드 주소가 없으면 null(로그인을 켜지 않은 배포).
+ */
+export async function createAuthServer(input: { origin: string; clientIp: string | null }): Promise<AuthServer | null> {
+  const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+  const { env } = await getCloudflareContext({ async: true });
+  if (!env.SESSION_SECRET || !env.API_BASE_URL) return null;
+  const gateway = new BackendAccountGateway(new BackendApiClient(env.API_BASE_URL, env.EDGE_PROXY_SECRET || null, input.clientIp));
+  const providers = oauthClients(env, input.origin);
+  return {
+    providers: providers.map((p) => p.provider),
+    sealer: new AesGcmCookieSealer(env.SESSION_SECRET),
+    device: new WebDeviceInfoFactory(WEB_APP_VERSION),
+    start: new StartLoginService(providers, new WebCryptoRandom(), clock),
+    complete: new CompleteLoginService(providers, gateway, clock),
+    refresh: new RefreshSessionService(gateway, clock),
+    logout: new LogoutService(gateway),
+    step: new GetSignupStepService(gateway),
+    account: new GetAccountService(gateway),
+    saveNickname: new SaveNicknameService(gateway),
+    saveConsents: new SaveConsentsService(gateway),
+    close: new CloseAccountService(gateway),
+  };
+}
+
+/** 키(비밀 값)가 있는 제공자만 켠다 — 빠진 제공자는 로그인 화면에 버튼이 나오지 않는다 */
+function oauthClients(env: CloudflareEnv, origin: string): OAuthProviderClient[] {
+  const callback = (provider: AuthProvider) => `${origin}/app/auth/${provider}/callback`;
+  const clients: OAuthProviderClient[] = [];
+  if (env.KAKAO_REST_API_KEY && env.KAKAO_CLIENT_SECRET) clients.push(new KakaoOAuthClient(env.KAKAO_REST_API_KEY, env.KAKAO_CLIENT_SECRET, callback("kakao")));
+  if (env.GOOGLE_WEB_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) clients.push(new GoogleOAuthClient(env.GOOGLE_WEB_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, callback("google")));
+  if (env.APPLE_SERVICES_ID) clients.push(new AppleOAuthClient(env.APPLE_SERVICES_ID, callback("apple")));
+  return clients;
 }
