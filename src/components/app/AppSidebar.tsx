@@ -12,7 +12,7 @@ export function AppSidebar({ account }: { account: "in" | "out" | "off" }) {
       <Link href="/home" className="lg:px-2">
         <Logo className="h-7 lg:h-9" />
       </Link>
-      <AppNav />
+      <AppNav signedIn={account === "in"} />
       <div className="flex flex-col gap-3 lg:mt-auto">
         <SidebarAccount state={account} />
         <p className="hidden sv-text-support-13 text-sv-text-3 lg:block">{appContent.nav.footer}</p>

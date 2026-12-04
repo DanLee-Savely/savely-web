@@ -2,7 +2,8 @@ import { AccountRejectedError } from "@/domain/auth/errors";
 
 type Envelope = { success?: boolean; data?: unknown; error?: { code?: string; message?: string } };
 
-export type BackendRequest = { method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE"; path: string; accessToken?: string; body?: unknown };
+/** [headers]: 요청마다 붙일 머리글(하루 마무리의 Idempotency-Key 등). 인증 · 공유 비밀 머리글은 덮어쓰지 못한다 */
+export type BackendRequest = { method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE"; path: string; accessToken?: string; body?: unknown; headers?: Record<string, string> };
 
 /**
  * 백엔드(api.savelyglobal.com) 호출 — 웹 서버(Worker)에서만. 응답 봉투 `{ success, data, error }` 를 벗긴다.
@@ -36,7 +37,7 @@ export class BackendApiClient {
   }
 
   private headers(request: BackendRequest): Headers {
-    const headers = new Headers({ accept: "application/json" });
+    const headers = new Headers({ ...request.headers, accept: "application/json" });
     if (request.body !== undefined) headers.set("content-type", "application/json");
     if (request.accessToken) headers.set("authorization", `Bearer ${request.accessToken}`);
     if (this.edgeSecret) {

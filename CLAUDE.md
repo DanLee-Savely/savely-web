@@ -14,7 +14,8 @@
   - **웹 로그인 (오픈베타, `docs/spec/85-login.md`)** — 앱과 같은 계정(카카오 · 구글 · Apple). 로그인 안 한 사람에게는 위 체험판을 그대로 둔다(00-decisions L1)
     - 웹 Worker 가 백엔드(api.savelyglobal.com)를 대신 부른다(브라우저는 직접 부르지 않는다). 토큰은 봉인한 HttpOnly 쿠키에만
     - **`proxy.ts`(미들웨어)를 만들지 않는다** — OpenNext Cloudflare 에서 화면이 전부 500. 로그인 확인은 `src/app/app/_auth/server.ts`
-    - 5-1(로그인 기반) · 5-2(기록을 서버로) 완료 — 로그인하면 기록 · 홈 · 달력 · 리포트 · 대화로 기록하기가 그 계정의 서버 기록을 쓴다(85-login §10)
+    - 5-1(로그인 기반) · 5-2(기록을 서버로) · 5-3(하루 마무리 · SVX) 완료 — 로그인하면 기록 · 홈 · 달력 · 리포트 · 대화로 기록하기가 그 계정의 서버 기록을 쓰고, 달력에서 하루 마무리 · 사이드바 「포인트」(85-login §10 · §11)
+    - 로그인 후 화면 문구(SVX)는 `src/content/auth.content.ts` · `settle.content.ts` 에만
     - 체험판 / 계정 고르기는 `src/app/app/_records/server.ts` 한 곳(`renderRecords` · `actRecords` · `actAssistant`). 화면 · 액션에서 `createRecordsServer()` 를 직접 부르지 않는다
 - **흐름:** 문제(돌아볼 틈 없이 같은 한 달이 반복) → 해결(적고 · 돌아보고 · 마무리하는 습관을 만드는 가계부 + 습관을 돕는 포인트) → 기대효과(한 달이 달라짐)
 - **핵심 행동(CTA):** 「출시 알림 신청」 — 이메일을 남기면 출시 소식을 먼저 받는다. 앱 다운로드 · 스토어 링크는 없다.

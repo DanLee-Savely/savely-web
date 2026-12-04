@@ -14,6 +14,7 @@ import { GetMonthCalendarService } from "@/application/record/GetMonthCalendarSe
 import { GetMonthlyReportService } from "@/application/record/GetMonthlyReportService";
 import { GetRecordService } from "@/application/record/GetRecordService";
 import { ListMonthRecordsService } from "@/application/record/ListMonthRecordsService";
+import { GetHomeSettleService, GetPointsService, GetSettleCalendarService, SettleDayService } from "@/application/settle/SettleServices";
 import { ListRecordsService } from "@/application/record/ListRecordsService";
 import { UpdateRecordService } from "@/application/record/UpdateRecordService";
 import { RegisterWaitlistService } from "@/application/waitlist/RegisterWaitlistService";
@@ -57,6 +58,7 @@ import { BackendRecordStore } from "./record/BackendRecordStore";
 import { D1RecordRepository } from "./record/D1RecordRepository";
 import { ListStatsReader } from "./record/ListStatsReader";
 import { NoImageStorage } from "./record/NoImageStorage";
+import { BackendSettlementGateway } from "./settle/BackendSettlementGateway";
 import { D1RecordStatsReader } from "./record/D1RecordStatsReader";
 import { R2ImageStorage } from "./record/R2ImageStorage";
 import { SystemClock } from "./record/SystemClock";
@@ -157,17 +159,20 @@ type RecordsCommon = {
  */
 export type RecordsServer =
   | (RecordsCommon & { mode: "trial"; list: ListRecordsService })
-  | (RecordsCommon & { mode: "account"; months: ListMonthRecordsService; cards: () => Promise<ServerCard[]> });
+  | (RecordsCommon & { mode: "account"; months: ListMonthRecordsService; cards: () => Promise<ServerCard[]>; settle: SettleServer });
+
+/** 하루 마무리 · SVX(로그인한 계정만, 85-login §11) */
+export type SettleServer = { calendar: GetSettleCalendarService; day: SettleDayService; home: GetHomeSettleService; points: GetPointsService };
 
 /** 로그인한 계정으로 열 때 넘긴다. [clientIp] 는 CF-Connecting-IP — 백엔드 요청 제한이 사용자 단위로 걸리게 */
 export type RecordAccount = { accessToken: string; clientIp: string | null };
 
 /** 로그인한 계정의 백엔드 연결(기록 · 카드). 백엔드 주소가 없는 배포면 멈춘다(로그인도 켜지지 않는다) */
-function accountBackend(env: CloudflareEnv, account: RecordAccount): { store: BackendRecordStore; cards: BackendCardDirectory } {
+function accountBackend(env: CloudflareEnv, account: RecordAccount): { store: BackendRecordStore; cards: BackendCardDirectory; settlements: BackendSettlementGateway } {
   if (!env.API_BASE_URL) throw new Error("API_BASE_URL 이 없어요");
   const api = new BackendApiClient(env.API_BASE_URL, env.EDGE_PROXY_SECRET || null, account.clientIp);
   const cards = new BackendCardDirectory(api, account.accessToken);
-  return { store: new BackendRecordStore(api, account.accessToken, cards), cards };
+  return { store: new BackendRecordStore(api, account.accessToken, cards), cards, settlements: new BackendSettlementGateway(api, account.accessToken) };
 }
 
 // 서버: 체험판은 바인딩이 없으면 멈춘다(메모리 저장소로 대신하지 않음 — 로컬도 wrangler 로컬 D1 · R2를 쓴다)
@@ -176,13 +181,19 @@ export async function createRecordsServer(account: RecordAccount | null = null):
   const { getCloudflareContext } = await import("@opennextjs/cloudflare");
   const { env } = await getCloudflareContext({ async: true });
   if (account) {
-    const { store, cards } = accountBackend(env, account);
+    const { store, cards, settlements } = accountBackend(env, account);
     const stats = new ListStatsReader((from, to) => store.between(from, to));
     const images = new NoImageStorage();
     return {
       mode: "account",
       months: new ListMonthRecordsService(store, clock),
       cards: () => cards.active(),
+      settle: {
+        calendar: new GetSettleCalendarService(settlements, clock),
+        day: new SettleDayService(settlements, clock),
+        home: new GetHomeSettleService(settlements, clock),
+        points: new GetPointsService(settlements),
+      },
       ...recordServices(store, stats, images),
       // 백엔드가 사용자마다 요청 수를 제한한다(분당 30회 · 하루 100건)
       limiter: new WriteRateLimiter(),

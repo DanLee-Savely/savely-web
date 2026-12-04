@@ -1,5 +1,6 @@
 import { AccountRejectedError, ConsentRequiredError, SessionEndedError } from "@/domain/auth/errors";
 import { DailyRecordLimitError, InvalidRecordError, RecordLockedError, RecordNotFoundError } from "@/domain/record/errors";
+import { AlreadySettledError } from "@/domain/settle/errors";
 import type { BackendApiClient, BackendRequest } from "@/infrastructure/auth/BackendApiClient";
 
 /**
@@ -14,7 +15,7 @@ export async function callAsAccount<T>(api: BackendApiClient, request: BackendRe
   }
 }
 
-const BY_CODE: Record<string, () => Error> = {
+const BY_CODE: Record<string, (e: AccountRejectedError) => Error> = {
   // 접속 토큰이 거절됐다(만료 직후 · 탈퇴 · 정지) — 다시 로그인
   unauthorized: () => new SessionEndedError(),
   account_revoked: () => new SessionEndedError(),
@@ -27,11 +28,13 @@ const BY_CODE: Record<string, () => Error> = {
   category_kind_mismatch: () => new InvalidRecordError({ categoryId: "INVALID_CATEGORY" }),
   category_not_found: () => new InvalidRecordError({ categoryId: "INVALID_CATEGORY" }),
   owned_card_not_allowed: () => new InvalidRecordError({ cardName: "INVALID_OPTION" }),
+  // 이미 마무리한 날 — 다른 기기에서 마무리했거나 다시 눌렀다. 실패가 아니다
+  settlement_already_completed: (e) => new AlreadySettledError(e.userMessage),
 };
 
 function translate(e: AccountRejectedError): Error {
   const make = BY_CODE[e.code];
-  if (make) return make();
+  if (make) return make(e);
   // 경로의 id 가 UUID 가 아니면 Nest 가 400 으로 막는다 — 없는 기록과 같다
   if (e.status === 401) return new SessionEndedError();
   return e;
