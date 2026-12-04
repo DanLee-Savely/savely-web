@@ -89,7 +89,7 @@ describe("소셜 제공자", () => {
     const seen: Seen[] = [];
     const kakao = new KakaoOAuthClient("rest", "secret", "https://www.test/app/auth/kakao/callback", fakeFetch(200, { id_token: "kid" }, seen));
     const p = params(await kakao.authorizeUrl(tx));
-    expect([p.get("client_id"), p.get("state"), p.get("nonce"), p.get("response_type")]).toEqual(["rest", tx.state, tx.nonce, "code"]);
+    expect([p.get("client_id"), p.get("state"), p.get("nonce"), p.get("response_type"), p.get("prompt")]).toEqual(["rest", tx.state, tx.nonce, "code", "select_account"]);
     expect(await kakao.idToken({ state: tx.state, code: "c", idToken: null, error: null })).toBe("kid");
     const form = new URLSearchParams(String(seen[0].init.body));
     expect([form.get("client_secret"), form.get("code"), form.get("grant_type")]).toEqual(["secret", "c", "authorization_code"]);

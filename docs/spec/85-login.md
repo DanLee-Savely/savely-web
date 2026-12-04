@@ -20,7 +20,7 @@
 
 | 제공자 | 흐름 | Worker 비밀 값 |
 |---|---|---|
-| 카카오 | 인가 코드 → Worker 가 `kauth.kakao.com/oauth/token` 에서 교환 → ID 토큰(OpenID Connect) | `KAKAO_CLIENT_SECRET` |
+| 카카오 | 인가 코드 → Worker 가 `kauth.kakao.com/oauth/token` 에서 교환 → ID 토큰(OpenID Connect). `prompt=select_account`(간편로그인 — 저장된 계정이 있으면 계정 선택, 없으면 자동 로그인될 수 있다. 매번 재인증 `login` 은 쓰지 않는다, 대표 2026-12-04) | `KAKAO_CLIENT_SECRET` |
 | 구글 | 인가 코드 + PKCE(S256) → Worker 가 교환 → ID 토큰. 범위 `openid` 하나 | `GOOGLE_CLIENT_SECRET` |
 | Apple | `response_type=code id_token` + `response_mode=form_post` → Apple 이 ID 토큰을 돌아오는 주소로 POST. 교환 없음 | 없음 |
 

@@ -41,7 +41,16 @@ export class KakaoOAuthClient implements OAuthProviderClient {
 
   async authorizeUrl(tx: OAuthTransaction): Promise<string> {
     const url = new URL("https://kauth.kakao.com/oauth/authorize");
-    url.search = new URLSearchParams({ response_type: "code", client_id: this.restApiKey, redirect_uri: this.redirectUri, state: tx.state, nonce: tx.nonce }).toString();
+    url.search = new URLSearchParams({
+      response_type: "code",
+      client_id: this.restApiKey,
+      redirect_uri: this.redirectUri,
+      state: tx.state,
+      nonce: tx.nonce,
+      // 간편로그인 — 저장된 카카오 계정이 있으면 계정 선택 화면(구글 select_account 와 같은 뜻, 대표 2026-12-04).
+      // 브라우저에 카카오 로그인이 남아 있고 저장된 계정이 없으면 자동 로그인될 수 있다. 매번 재인증(login)은 쓰지 않는다
+      prompt: "select_account",
+    }).toString();
     return url.toString();
   }
 
