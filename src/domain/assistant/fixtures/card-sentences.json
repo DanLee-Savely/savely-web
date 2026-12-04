@@ -1,28 +1,36 @@
 {
   "version": 1,
-  "source": "card_sentences.json",
   "about": [
-    "대화로 카드 등록 문장 세트 17건. 문장은 전부 지어낸 것이다.",
-    "intent: register(카드 등록) · none(카드 등록 이야기가 아님 — 기록으로 정리).",
-    "name이 빈 문자열이면 이름을 찾지 못한 것이다."
+      "대화로 카드 등록 문장 세트 — docs/record-chat-assist-additions.md §10.",
+      "문장은 전부 지어낸 것이다. 실사용자 입력을 넣지 않는다.",
+      "intent: register(카드 등록) · none(카드 등록 이야기가 아님 — 평소처럼 기록으로 정리).",
+      "카드 등록으로 보는 조건: 「카드」로 끝나는 낱말 + 「등록」·「추가」 + 금액 없음 (2026-11-25 대표 승인).",
+      "method 는 서버 표기(record_wire.dart) — credit_card · check_card.",
+      "name 이 빈 문자열이면 이름을 찾지 못한 것이다.",
+      "이 세트는 웹으로 옮길 때도 같은 것을 쓴다(워크스페이스 CLAUDE.md §2).",
+      "종류 낱말(2026-12-04 대표 확인): 다른 낱말이 이미 「…카드」로 끝나면 「신용카드」·「체크카드」·「신용」·「체크」는 이름에서 빼고 종류로만 쓴다(card-11~14). 그 밖에는 이름에 남긴다(card-02 · 07 · 08)."
   ],
   "cases": [
     {"id": "card-01", "text": "삼성카드 등록해줘", "expect": {"intent": "register", "name": "삼성카드", "method": "credit_card"}},
-    {"id": "card-02", "text": "신한 체크카드 추가", "expect": {"intent": "register", "name": "신한 체크카드", "method": "check_card"}},
-    {"id": "card-03", "text": "카드 등록 현대카드", "expect": {"intent": "register", "name": "현대카드", "method": "credit_card"}},
-    {"id": "card-04", "text": "삼성카드를 등록해줘", "expect": {"intent": "register", "name": "삼성카드", "method": "credit_card"}},
+    {"id": "card-02", "text": "신한 체크카드 추가", "note": "이름에 「체크」가 있으면 체크카드다.", "expect": {"intent": "register", "name": "신한 체크카드", "method": "check_card"}},
+    {"id": "card-03", "text": "카드 등록 현대카드", "note": "앞의 「카드」는 이름이 아니다.", "expect": {"intent": "register", "name": "현대카드", "method": "credit_card"}},
+    {"id": "card-04", "text": "삼성카드를 등록해줘", "note": "「카드」 뒤의 조사는 뗀다.", "expect": {"intent": "register", "name": "삼성카드", "method": "credit_card"}},
     {"id": "card-05", "text": "삼성카드 taptap 추가해주세요", "expect": {"intent": "register", "name": "삼성카드 taptap", "method": "credit_card"}},
-    {"id": "card-06", "text": "새 카드 국민 357카드 등록", "expect": {"intent": "register", "name": "국민 357카드", "method": "credit_card"}},
+    {"id": "card-06", "text": "새 카드 국민 357카드 등록", "note": "단위 없는 숫자는 이름일 수 있다.", "expect": {"intent": "register", "name": "국민 357카드", "method": "credit_card"}},
     {"id": "card-07", "text": "체크카드 추가", "expect": {"intent": "register", "name": "체크카드", "method": "check_card"}},
     {"id": "card-08", "text": "카카오뱅크 체크카드도 추가해줘", "expect": {"intent": "register", "name": "카카오뱅크 체크카드", "method": "check_card"}},
     {"id": "card-09", "text": "롯데카드 등록할게", "expect": {"intent": "register", "name": "롯데카드", "method": "credit_card"}},
-    {"id": "card-10", "text": "카드 등록", "expect": {"intent": "register", "name": "", "method": "credit_card"}},
-    {"id": "none-01", "text": "커피 4500원 삼성카드", "expect": {"intent": "none"}},
+    {"id": "card-10", "text": "카드 등록", "note": "이름이 없다 — 이름을 함께 적어 달라고 안내한다.", "expect": {"intent": "register", "name": "", "method": "credit_card"}},
+    {"id": "card-11", "text": "현대카드 신용카드 등록해줘", "note": "이름은 「현대카드」, 「신용카드」는 종류다(2026-12-04 대표 확인).", "expect": {"intent": "register", "name": "현대카드", "method": "credit_card"}},
+    {"id": "card-12", "text": "삼성카드 체크카드 추가", "expect": {"intent": "register", "name": "삼성카드", "method": "check_card"}},
+    {"id": "card-13", "text": "우리카드 체크 등록", "note": "「체크」만 적어도 종류다.", "expect": {"intent": "register", "name": "우리카드", "method": "check_card"}},
+    {"id": "card-14", "text": "국민카드 신용카드로 등록해줘", "note": "종류 낱말 뒤의 조사도 뗀다.", "expect": {"intent": "register", "name": "국민카드", "method": "credit_card"}},
+    {"id": "none-01", "text": "커피 4500원 삼성카드", "note": "등록·추가가 없으면 기록이다.", "expect": {"intent": "none"}},
     {"id": "none-02", "text": "삼성카드", "expect": {"intent": "none"}},
-    {"id": "none-03", "text": "카드값 80만원 추가", "expect": {"intent": "none"}},
+    {"id": "none-03", "text": "카드값 80만원 추가", "note": "금액이 있으면 기록이다.", "expect": {"intent": "none"}},
     {"id": "none-04", "text": "삼성카드 4500원 커피 추가", "expect": {"intent": "none"}},
-    {"id": "none-05", "text": "교통카드 충전 추가", "expect": {"intent": "none"}},
-    {"id": "none-06", "text": "토스 추가", "expect": {"intent": "none"}},
-    {"id": "none-07", "text": "삼성카드 추가요금", "expect": {"intent": "none"}}
+    {"id": "none-05", "text": "교통카드 충전 추가", "note": "결제수단이 아닌 카드는 카드 이름으로 보지 않는다.", "expect": {"intent": "none"}},
+    {"id": "none-06", "text": "토스 추가", "note": "「카드」로 끝나는 낱말이 없다.", "expect": {"intent": "none"}},
+    {"id": "none-07", "text": "삼성카드 추가요금", "note": "「추가요금」은 등록하려는 말이 아니다.", "expect": {"intent": "none"}}
   ]
 }

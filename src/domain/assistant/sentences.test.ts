@@ -95,9 +95,9 @@ describe("고정지출 문장 세트 59건 (오늘 = 2026-11-25)", () => {
   });
 });
 
-describe("카드 등록 문장 세트 17건", () => {
+describe("카드 등록 문장 세트 21건", () => {
   const cases = load<CardCase>("card-sentences.json");
-  it("17건", () => expect(cases).toHaveLength(17));
+  it("21건", () => expect(cases).toHaveLength(21));
   it.each(cases.map((c) => [c.id, c.text, c] as const))("%s  %s", (_id, _text, c) => {
     const cmd = CardCommandParser.parse(c.text);
     if (c.expect.intent === "none") return expect(cmd).toBeNull();
