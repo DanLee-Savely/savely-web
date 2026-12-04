@@ -28,6 +28,11 @@ export const assistantContent = {
   greetingDate: "다른 날의 기록은 「어제 커피 만원」처럼 날짜와 함께 적어 주세요",
   greetingMore: "고정지출과 카드도 여기서 등록할 수 있어요",
 
+  // 로그인한 계정 — 웹에서 아직 못 하는 일(85-login 5-2). 5-4 에서 웹에도 붙인다
+  appOnly: {
+    recurring: "고정지출은 지금은 앱에서 등록하고 고칠 수 있어요. 웹에도 곧 열어 둘게요",
+    card: "카드는 지금은 앱에서 등록할 수 있어요. 앱에서 등록한 카드는 여기서도 알아봐요",
+  },
   amountNotFound: "금액을 찾지 못했어요. 「커피 4500원」처럼 금액을 함께 적어 주세요",
   invalidAmount: "금액이 0원이거나 너무 큰 항목은 뺐어요",
   invalidDate: `오늘보다 뒤이거나 ${DRAFT_LIMITS.maxDaysBack}일보다 오래된 날짜의 항목은 뺐어요`,

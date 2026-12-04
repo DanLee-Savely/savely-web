@@ -114,14 +114,30 @@ export async function requireSession(path: string): Promise<{ server: AuthServer
 }
 
 /**
- * 가입 단계를 다 마친 계정만 들어오는 화면(계정 · 이후 기록 화면). 닉네임 · 필수 동의가 남았으면 그 화면으로 보낸다.
- * 매번 서버에 묻는다(약관 버전이 오르면 쓰던 사람도 동의 화면으로 돌아가야 한다).
+ * 가입 단계를 다 마친 계정만 들어오는 화면(계정 · 로그인한 기록 화면).
+ * 쿠키의 ready 가 꺼져 있으면 /app/auth/sync 가 서버에 단계를 다시 물어 쿠키를 고치고, 닉네임 · 동의 화면이나 이 화면으로 보낸다.
  */
 export async function requireReadyAccount(path: string): Promise<{ server: AuthServer; session: AuthSession }> {
   const ctx = await requireSession(path);
-  const step = await stepOrLogin(ctx.server, ctx.session.accessToken, path);
-  if (blocksWeb(step)) redirect(signupPath(step, path));
+  if (!ctx.session.ready) redirect(syncPath(path));
   return ctx;
+}
+
+/**
+ * 기록 화면용 — 로그인했으면 그 계정(가입 단계를 마친), 아니면 null(공개 체험판).
+ * 로그인했는데 갱신 · 가입 단계가 남았으면 그쪽으로 보낸다.
+ */
+export async function optionalReadyAccount(path: string): Promise<{ server: AuthServer; session: AuthSession } | null> {
+  const server = await authServer();
+  if (!server) return null;
+  const session = await readSession(server);
+  if (!session) return null;
+  return requireReadyAccount(path);
+}
+
+/** 쿠키의 가입 단계 사본을 서버 값으로 다시 맞추는 경로(쿠키는 라우트 핸들러 · 서버 액션에서만 쓸 수 있다) */
+export function syncPath(next: string): string {
+  return `/app/auth/sync?${new URLSearchParams({ next: ReturnPath.of(next).toString() })}`;
 }
 
 /**
@@ -145,9 +161,13 @@ export async function actionSession(path: string): Promise<{ server: AuthServer;
   return { server, session: result.session };
 }
 
-/** 한 단계를 마친 뒤 — 서버에 단계를 다시 물어 다음 화면으로 보낸다(다 마쳤으면 처음 가려던 곳으로) */
+/**
+ * 서버에 가입 단계를 다시 물어 쿠키의 사본(ready · 닉네임)을 고치고 다음 화면으로 보낸다(다 마쳤으면 [returnTo]).
+ * 라우트 핸들러 · 서버 액션에서만 부른다.
+ */
 export async function goToNextStep(server: AuthServer, session: AuthSession, returnTo: string): Promise<never> {
-  const step = await stepOrLogin(server, session.accessToken, returnTo);
+  const { step, nickname } = await stepOrLogin(server, session.accessToken, returnTo);
+  await writeSession(server, session.withProfile({ ready: !blocksWeb(step), nickname }));
   redirect(blocksWeb(step) ? signupPath(step, returnTo) : ReturnPath.of(returnTo).toString());
 }
 
@@ -160,7 +180,10 @@ async function stepOrLogin(server: AuthServer, accessToken: string, path: string
   try {
     return await server.step.execute(accessToken);
   } catch (e) {
-    if (e instanceof SessionEndedError) redirect(loginPath(path, { error: "session_ended" }));
+    if (e instanceof SessionEndedError) {
+      await clearSession().catch(() => undefined); // 화면 렌더링 중이면 못 지운다 — 로그인 화면이 다시 판단한다
+      redirect(loginPath(path, { error: "session_ended" }));
+    }
     throw e;
   }
 }

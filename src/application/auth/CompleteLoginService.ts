@@ -4,7 +4,7 @@ import { AuthSession } from "@/domain/auth/AuthSession";
 import { LoginExpiredError, ProviderLoginFailedError } from "@/domain/auth/errors";
 import type { OAuthTransaction } from "@/domain/auth/OAuthTransaction";
 import type { AccountGateway, OAuthProviderClient, ProviderCallback, WebDeviceInfo } from "@/domain/auth/ports";
-import { signupStepFrom, type SignupStep } from "@/domain/auth/SignupStep";
+import { blocksWeb, signupStepFrom, type SignupStep } from "@/domain/auth/SignupStep";
 
 export type CompletedLogin = { session: AuthSession; step: SignupStep; returnTo: string };
 
@@ -34,9 +34,10 @@ export class CompleteLoginService {
 
     const idToken = await client.idToken(input.callback, tx);
     const login = await this.gateway.socialLogin({ provider: input.provider, idToken, nonce: tx.nonce, device: input.device });
+    const step = signupStepFrom(login.nextStep);
     return {
-      session: AuthSession.fromTokens(login.accessToken, login.refreshToken, login.expiresInSec, now),
-      step: signupStepFrom(login.nextStep),
+      session: AuthSession.fromTokens(login.accessToken, login.refreshToken, login.expiresInSec, now, { ready: !blocksWeb(step), nickname: login.nickname }),
+      step,
       returnTo: tx.returnTo,
     };
   }

@@ -37,7 +37,13 @@ export type InterpretOutcome =
   | { type: "card"; reply: CardReply }
   /** 기록에서 숫자를 찾아 달라는 질문의 답. 읽기 전용이다 — 저장 · 수정 · 삭제와 이어지지 않는다 */
   | { type: "query"; reply: QueryReply }
-  | { type: "drafts"; result: InterpretResult };
+  | { type: "drafts"; result: InterpretResult }
+  /** 웹에서 아직 못 하는 일(로그인한 계정의 고정지출 · 카드 등록 — 85-login 5-4 전까지 앱에서만). 안내만 한다 */
+  | { type: "appOnly"; feature: "recurring" | "card" };
+
+/** 로그인한 계정은 고정지출 · 카드 등록을 아직 웹에서 하지 않는다(85-login 5-2, 5-4 에서 붙인다) */
+export type AssistantFeatures = { recurring: boolean; cardRegistration: boolean };
+const ALL_FEATURES: AssistantFeatures = { recurring: true, cardRegistration: true };
 
 /** 바깥 도우미(OpenAI) 쪽 준비물. 키가 없으면 organizer가 null이다 — 규칙만으로 정리한다 */
 export type AssistantAi = {
@@ -70,6 +76,7 @@ export class InterpretSentenceService {
     private readonly cards: CardRepository,
     private readonly recurring: RecurringItemRepository,
     private readonly answer: AnswerRecordQueryService,
+    private readonly features: AssistantFeatures = ALL_FEATURES,
   ) {
     this.validator = new DraftValidator(clock);
   }
@@ -88,10 +95,11 @@ export class InterpretSentenceService {
     const { text } = command;
     if (HelpRequest.matches(text)) return { type: "help" };
     // 「카드값 80만원 매월 14일 고정지출 추가」는 고정지출이다 — 금액이 있어도 낱말이 있으면 고정지출
-    const recurring = await this.recurringReply(command, parser);
+    if (!this.features.recurring && new RecurringCommandParser(parser).parse(text.trim(), RecordDate.today(this.clock), command.assumeRegister === true)) return { type: "appOnly", feature: "recurring" };
+    const recurring = this.features.recurring ? await this.recurringReply(command, parser) : null;
     if (recurring) return { type: "recurring", reply: recurring };
     const card = InterpretSentenceService.cardReply(text.trim());
-    if (card) return { type: "card", reply: card };
+    if (card) return this.features.cardRegistration ? { type: "card", reply: card } : { type: "appOnly", feature: "card" };
     // 금액이 있으면 언제나 기록이다 — 질문으로 보내지 않는다
     if (AmountReader.read(text).length) return null;
     const query = RecordQueryParser.parse(text, RecordDate.today(this.clock));

@@ -13,18 +13,19 @@ import { clock } from "@/infrastructure/container";
 import { AssistantConfirm } from "./assistant/AssistantConfirm";
 import { useAssistantContext } from "./assistant/AssistantProvider";
 import { PageHeader } from "./PageHeader";
-import { RecordForm, type RecordFormHeaderState } from "./RecordForm";
+import { RecordForm, type RecordFormAccount, type RecordFormHeaderState } from "./RecordForm";
 
 const { form } = appContent;
 const c = assistantContent;
 
 // 등록 화면(§4-3): 머리말 + 폼. 머리말 오른쪽의 「대화로 적기」가 폼 상태를 봐야 해서 한 컴포넌트로 묶었다(시안 58, 80 E4)
-export function NewRecordForm({ initial, today, action }: { initial: RecordDraft; today: string; action: (data: FormData) => Promise<RecordActionResult> }) {
+export function NewRecordForm({ initial, today, action, account = null }: { initial: RecordDraft; today: string; action: (data: FormData) => Promise<RecordActionResult>; account?: RecordFormAccount | null }) {
   return (
     <RecordForm
       initial={initial}
       today={today}
       action={action}
+      account={account}
       submitLabel={form.save}
       cancelHref="/app/records"
       header={(state) => <PageHeader back={{ href: "/app/records", label: form.backToList }} title={form.createTitle} actions={<ChatLink {...state} />} />}

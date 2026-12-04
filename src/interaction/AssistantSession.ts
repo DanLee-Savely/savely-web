@@ -119,6 +119,7 @@ export class AssistantSession {
       outcome.type === "help" ? [{ type: "help" } as const]
       : outcome.type === "card" ? cardMessages(outcome.reply, newId)
       : outcome.type === "query" ? [queryMessage(outcome.reply, this.today)]
+      : outcome.type === "appOnly" ? [{ type: "notice" as const, text: c.appOnly[outcome.feature], offerManual: false }]
       : recurringMessages(outcome.reply, newId);
     // 기록 초안을 만들지 않으므로 저장 대상(정리해 둔 카드)과 「못 알아들음」 횟수는 그대로다
     return this.with([...this.messages, ...reply], this.pending.length ? "draftsReady" : "idle");

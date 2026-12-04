@@ -23,7 +23,7 @@ export interface OAuthProviderClient {
 }
 
 /** 백엔드가 준 토큰과 다음 단계 */
-export type BackendLogin = { accessToken: string; refreshToken: string; expiresInSec: number; nextStep: string | null };
+export type BackendLogin = { accessToken: string; refreshToken: string; expiresInSec: number; nextStep: string | null; nickname: string | null };
 
 export type AccountProfile = { nickname: string | null; onboardingCompletedAt: string | null; authProviders: string[] };
 

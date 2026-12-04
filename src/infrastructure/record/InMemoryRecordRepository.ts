@@ -17,8 +17,9 @@ export class InMemoryRecordRepository implements RecordRepository {
     return row ? RecordEntry.restore(row) : null;
   }
 
-  async insert(entry: RecordEntry): Promise<void> {
+  async insert(entry: RecordEntry): Promise<RecordEntry> {
     this.rows.set(entry.id, entry.toData());
+    return entry;
   }
 
   async insertMany(entries: RecordEntry[]): Promise<number> {
@@ -27,10 +28,10 @@ export class InMemoryRecordRepository implements RecordRepository {
     return fresh.length;
   }
 
-  async update(entry: RecordEntry): Promise<boolean> {
-    if (!this.rows.has(entry.id)) return false;
+  async update(entry: RecordEntry): Promise<RecordEntry | null> {
+    if (!this.rows.has(entry.id)) return null;
     this.rows.set(entry.id, entry.toData());
-    return true;
+    return entry;
   }
 
   async delete(id: string): Promise<RecordEntry | null> {

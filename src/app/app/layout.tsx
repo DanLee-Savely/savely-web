@@ -19,14 +19,15 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
   // 로그인 상태는 쿠키만 본다(서버에 묻지 않는다) — 사이드바의 「로그인」 · 「내 계정」을 고른다
   const server = await authServer();
-  const account = !server ? "off" : (await readSession(server)) ? "in" : "out";
+  const session = server ? await readSession(server) : null;
+  const account = !server ? "off" : session ? "in" : "out";
   return (
     // 대화로 기록하기(80-record-assistant): 패널 상태를 화면 전체가 함께 쓴다 — 홈 · 폼의 버튼도 같은 패널을 연다. 「오늘」은 서버가 한국 날짜로 정한다
     <AssistantProvider today={RecordDate.today(clock)}>
       <div className="flex min-h-screen flex-col bg-sv-bg lg:flex-row">
         <AppSidebar account={account} />
         <main className="min-w-0 flex-1 px-5 py-7 lg:px-10">
-          <NoticeBand />
+          <NoticeBand account={session && { nickname: session.nickname }} />
           {children}
         </main>
         <Suspense>

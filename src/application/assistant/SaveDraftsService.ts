@@ -3,7 +3,7 @@ import { DomainError } from "@/domain/DomainError";
 import type { Clock } from "@/domain/record/Clock";
 import { RecordDate } from "@/domain/record/RecordDate";
 import { type RecordDraft, RecordEntry } from "@/domain/record/RecordEntry";
-import type { RecordRepository } from "@/domain/record/RecordRepository";
+import type { RecordStore } from "@/domain/record/RecordRepository";
 import type { RecordStatsReader } from "@/domain/record/RecordStatsReader";
 
 /** 저장할 초안 카드 한 장 — 화면에서 온 값이라 믿지 않는다. id는 브라우저가 카드마다 만든 UUID다(80 K16) */
@@ -43,7 +43,7 @@ export class SaveDraftsService {
   private readonly validator: DraftValidator;
 
   constructor(
-    private readonly repository: RecordRepository,
+    private readonly repository: RecordStore,
     private readonly stats: RecordStatsReader,
     private readonly clock: Clock,
   ) {

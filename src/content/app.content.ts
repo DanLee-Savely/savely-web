@@ -5,6 +5,9 @@ import { CategoryCatalog } from "@/domain/record/CategoryCatalog";
 export const appContent = {
   meta: { title: "세이블리 웹 체험판" },
   notice: "공개 체험판이에요. 누구나 볼 수 있으니 실제 소비 내역이나 개인정보는 적지 마세요.", // N1
+  // 로그인한 계정(85-login 5-2, 2026-12-04 대표 문구). 닉네임이 없으면 noticeSignedInNoName
+  noticeSignedIn: "{nickname}님 계정으로 로그인했어요. PC에서 적어도 앱에서 함께 보여요.",
+  noticeSignedInNoName: "내 계정으로 로그인했어요. PC에서 적어도 앱에서 함께 보여요.",
   nav: { home: "홈", records: "기록", calendar: "달력", report: "리포트", footer: "세이블리 웹 체험판" }, // N2
 
   kinds: { expense: "지출", income: "수입", transfer: "상환", savings: "저축" },
@@ -23,6 +26,10 @@ export const appContent = {
     error: { title: "기록을 불러오지 못했어요", retry: "다시 시도" }, // X2
     prev: "이전",
     next: "다음",
+    // 로그인한 계정: 달 단위 목록(85-login 5-2)
+    monthTotal: "{M}월 {n}건",
+    monthEmpty: "이 달에는 기록이 없어요",
+    more: "더 보기",
   },
 
   form: {
@@ -38,6 +45,9 @@ export const appContent = {
     won: "원",
     titlePlaceholder: "예: 점심 김치찌개",
     cardNamePlaceholder: "예: 삼성카드", // 앱 문구
+    // 로그인한 계정: 서버에 등록한 카드에서 고른다(85-login 5-2). 카드 등록은 앱에서
+    cardNone: "선택 안 함",
+    noCards: "등록한 카드가 없어요. 카드는 앱에서 등록할 수 있어요.",
     memoPlaceholder: "남기고 싶은 말이 있다면 적어 주세요",
     more: "더보기 +{n}",
     less: "접기",
@@ -167,9 +177,9 @@ export const appContent = {
   // 칸별 오류: 칸 → 도메인 오류 code → 문구. 목록에 없는 code는 errors.form.SERVER_ERROR(E10)
   errors: {
     amount: { AMOUNT_REQUIRED: "금액을 입력해 주세요", INVALID_AMOUNT: "1원 이상 1조 원 미만으로 입력해 주세요" }, // E1 · E2
-    date: { DATE_REQUIRED: "날짜를 골라 주세요", INVALID_DATE: "날짜를 골라 주세요", FUTURE_DATE: "오늘 이후 날짜는 기록할 수 없어요" }, // E13 · E3
+    date: { DATE_REQUIRED: "날짜를 골라 주세요", INVALID_DATE: "날짜를 골라 주세요", FUTURE_DATE: "오늘 이후 날짜는 기록할 수 없어요", DATE_OUT_OF_WINDOW: "30일이 지난 날짜는 기록할 수 없어요" }, // E13 · E3 · 로그인한 계정의 서버 기록 창(백엔드 문구)
     categoryId: { INVALID_CATEGORY: "카테고리를 골라 주세요" }, // E4 — 카테고리는 선택 사항(K7)이라 구분과 맞지 않는 값이 왔을 때만 나온다
-    cardName: { TEXT_TOO_LONG: "카드 이름은 20자까지 쓸 수 있어요" }, // 초안 — E5 · E6과 같은 꼴(확인 필요)
+    cardName: { TEXT_TOO_LONG: "카드 이름은 20자까지 쓸 수 있어요", INVALID_OPTION: "등록한 카드 중에서 골라 주세요" }, // 초안 — E5 · E6과 같은 꼴(확인 필요)
     title: { TEXT_TOO_LONG: "내용은 60자까지 쓸 수 있어요" }, // E5
     memo: { TEXT_TOO_LONG: "메모는 200자까지 쓸 수 있어요" }, // E6
     image: { INVALID_IMAGE_TYPE: "JPG, PNG, WEBP 사진만 올릴 수 있어요", IMAGE_TOO_LARGE: "5MB 이하 사진만 올릴 수 있어요" }, // E7 · E8
@@ -178,6 +188,9 @@ export const appContent = {
       SERVER_ERROR: "저장하지 못했어요. 잠시 후 다시 시도해 주세요", // E10
       DELETE_FAILED: "삭제하지 못했어요. 잠시 후 다시 시도해 주세요", // E11
       RATE_LIMITED: "요청이 너무 많아요. 잠시 후 다시 시도해 주세요", // E12
+      // 로그인한 계정 — 백엔드 문구 그대로(85-login 5-2)
+      RECORD_LOCKED: "마무리한 날의 기록은 지우거나 날짜를 옮길 수 없어요. 금액은 수정할 수 있어요.",
+      DAILY_RECORD_LIMIT: "하루에 남길 수 있는 기록 수를 넘었어요.",
     },
   } as Record<string, Record<string, string>>,
 };

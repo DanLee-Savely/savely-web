@@ -6,12 +6,13 @@ import type { SignupStep } from "@/domain/auth/SignupStep";
 export class GetSignupStepService {
   constructor(private readonly gateway: AccountGateway) {}
 
-  async execute(accessToken: string): Promise<SignupStep> {
+  async execute(accessToken: string): Promise<{ step: SignupStep; nickname: string | null }> {
     const me = await this.gateway.profile(accessToken);
-    if (!me.nickname) return "nickname";
+    const at = (step: SignupStep) => ({ step, nickname: me.nickname });
+    if (!me.nickname) return at("nickname");
     const consents = await this.gateway.consents(accessToken);
-    if (!consents.allRequiredGranted) return "consent";
-    if (!me.onboardingCompletedAt) return "onboarding";
-    return "home";
+    if (!consents.allRequiredGranted) return at("consent");
+    if (!me.onboardingCompletedAt) return at("onboarding");
+    return at("home");
   }
 }

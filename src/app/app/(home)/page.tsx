@@ -2,7 +2,7 @@ import { AssistantOpenButton, HomeAssistantEntry } from "@/components/app/assist
 import { Last7Card, MonthCard, TodayCard, TopCategoriesCard } from "@/components/app/HomeCards";
 import { PageHeader } from "@/components/app/PageHeader";
 import { appContent, fill } from "@/content/app.content";
-import { createRecordsServer } from "@/infrastructure/container";
+import { renderRecords } from "@/app/app/_records/server";
 import { formatDay } from "@/lib/recordFormat";
 
 const { home } = appContent;
@@ -11,7 +11,7 @@ const { home } = appContent;
 // 오른쪽 위 버튼과 제목 아래 입력칸은 「대화로 기록하기」로 들어가는 길이다(시안 57, 80 E1~E3)
 // 경로 묶음 (home)에 두는 이유: app/loading.tsx를 바로 두면 기록 상세까지 감싸 404가 200이 된다
 export default async function HomePage() {
-  const s = await (await createRecordsServer()).home.execute();
+  const s = await renderRecords("/app", (server) => server.home.execute());
   return (
     <>
       <PageHeader

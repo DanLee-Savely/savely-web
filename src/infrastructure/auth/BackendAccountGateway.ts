@@ -4,7 +4,7 @@ import { AccountRejectedError, SessionContestedError, SessionEndedError } from "
 import type { AccountGateway, AccountProfile, BackendLogin, ConsentState, WebDeviceInfo } from "@/domain/auth/ports";
 import type { BackendApiClient } from "./BackendApiClient";
 
-type LoginWire = { access_token: string; refresh_token: string; expires_in: number; next_step?: string | null };
+type LoginWire = { access_token: string; refresh_token: string; expires_in: number; next_step?: string | null; user?: { nickname?: string | null } };
 type ProfileWire = { nickname: string | null; onboarding_completed_at: string | null; auth_providers?: string[] };
 type ConsentWire = { all_required_granted: boolean; consents?: { consent_type: string; granted: boolean }[] };
 
@@ -74,5 +74,5 @@ export class BackendAccountGateway implements AccountGateway {
 }
 
 function toLogin(wire: LoginWire): BackendLogin {
-  return { accessToken: wire.access_token, refreshToken: wire.refresh_token, expiresInSec: wire.expires_in, nextStep: wire.next_step ?? null };
+  return { accessToken: wire.access_token, refreshToken: wire.refresh_token, expiresInSec: wire.expires_in, nextStep: wire.next_step ?? null, nickname: wire.user?.nickname || null };
 }

@@ -1,5 +1,5 @@
 import type { Clock } from "@/domain/record/Clock";
-import { AuthSession } from "@/domain/auth/AuthSession";
+import type { AuthSession } from "@/domain/auth/AuthSession";
 import type { AccountGateway } from "@/domain/auth/ports";
 
 // 접속 토큰이 곧 만료되면 갱신한다. 갱신하면 refresh 토큰도 바뀐다(회전) — 부른 쪽이 새 세션을 쿠키에 다시 써야 한다
@@ -14,6 +14,6 @@ export class RefreshSessionService {
     const now = this.clock.now();
     if (!session.needsRefresh(now)) return { session, refreshed: false };
     const login = await this.gateway.refresh({ refreshToken: session.refreshToken, deviceId });
-    return { session: AuthSession.fromTokens(login.accessToken, login.refreshToken, login.expiresInSec, now), refreshed: true };
+    return { session: session.withTokens(login.accessToken, login.refreshToken, login.expiresInSec, now), refreshed: true };
   }
 }

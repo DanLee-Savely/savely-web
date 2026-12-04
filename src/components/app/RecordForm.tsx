@@ -48,15 +48,29 @@ type RecordFormProps = {
   /** 버튼 왼쪽 안내(수정 화면만). 등록 화면에는 없다 */
   hint?: string;
   existingImage?: string | null;
+  /**
+   * 로그인한 계정(85-login 5-2): 사진 칸이 없고, 카드는 서버에 등록한 카드에서 고르고, 날짜는 서버 기록 창(30일) 안에서만.
+   * 없으면 공개 체험판 폼
+   */
+  account?: RecordFormAccount | null;
   /** 폼 위에 그릴 머리말 — 폼 상태(적던 값이 있는가 · 날짜)를 봐야 하는 버튼이 있을 때만 쓴다(등록 화면의 「대화로 적기」, 80 E4) */
   header?: (form: RecordFormHeaderState) => ReactNode;
 };
+export type RecordFormAccount = { cards: { name: string; paymentMethod: string }[]; minDate: string };
 export type RecordFormHeaderState = { dirty: boolean; date: string; locked: boolean; discard: () => void };
 
 // 기록 폼(등록 · 수정 공용, §4-3 · 80 §4). 왼쪽 열: 구분 4가지 · 금액 · 날짜 · 내용 · 메모 / 가운데 열: 카테고리(선택) · 지출 정보(지출만) / 오른쪽 카드: 사진
 // 「카드 이름」 칸은 체크카드 · 신용카드를 골랐을 때만 보인다(K12)
-export function RecordForm({ initial, today, action, submitLabel, cancelHref, hint, existingImage = null, header }: RecordFormProps) {
-  const { flow, dirty, discard, preview, set, setKind, pickImage, removeImage, submit } = useRecordForm(initial, action, existingImage);
+export function RecordForm({ initial, today, action, submitLabel, cancelHref, hint, existingImage = null, header, account = null }: RecordFormProps) {
+  // 로그인한 계정: 폼을 열 때 번호를 하나 만들어 함께 보낸다 — 응답을 못 받고 다시 눌러도 서버에 두 번 생기지 않는다
+  const [clientId] = useState(() => crypto.randomUUID());
+  const send = account
+    ? (data: FormData) => {
+        data.set("clientId", clientId);
+        return action(data);
+      }
+    : action;
+  const { flow, dirty, discard, preview, set, setKind, pickImage, removeImage, submit } = useRecordForm(initial, send, account ? null : existingImage);
   const { draft, errors } = flow;
   const [expanded, setExpanded] = useState(!!initial.categoryId && MORE.includes(initial.categoryId as never));
   const err = (field: keyof RecordDraft) => (errors[field] ? errorMessage(field, errors[field]) : null);
@@ -73,7 +87,7 @@ export function RecordForm({ initial, today, action, submitLabel, cancelHref, hi
           e.preventDefault();
           submit();
         }}
-        className="grid items-start gap-5 xl:grid-cols-[1fr_340px]"
+        className={account ? "grid items-start gap-5" : "grid items-start gap-5 xl:grid-cols-[1fr_340px]"}
       >
         <fieldset disabled={flow.locked} className="min-w-0 rounded-sv-lg border border-sv-border-2 bg-sv-surface p-7">
           {flow.formError && (
@@ -95,6 +109,7 @@ export function RecordForm({ initial, today, action, submitLabel, cancelHref, hi
                   id="field-date"
                   type="date"
                   max={today}
+                  min={account?.minDate}
                   value={draft.date}
                   onChange={(e) => set("date", e.target.value)}
                   aria-invalid={!!errors.date}
@@ -147,7 +162,8 @@ export function RecordForm({ initial, today, action, submitLabel, cancelHref, hi
                     {form.expenseInfo} <span className="ml-1 sv-text-support-13 text-sv-text-3">{form.expenseInfoHint}</span>
                   </h2>
                   <ChipField field="paymentMethod" values={PAYMENT_METHODS} labels={paymentMethods} draft={draft} set={set} error={err("paymentMethod")} />
-                  {byCard && (
+                  {byCard && account && <CardSelect cards={account.cards} method={draft.paymentMethod} value={draft.cardName} onChange={(v) => set("cardName", v)} error={err("cardName")} />}
+                  {byCard && !account && (
                     <CountedInput
                       id="field-cardName"
                       label={form.labels.cardName}
@@ -178,10 +194,46 @@ export function RecordForm({ initial, today, action, submitLabel, cancelHref, hi
             </footer>
           </div>
         </fieldset>
-        <fieldset disabled={flow.locked} className="min-w-0">
-          <PhotoPicker preview={preview} error={errors.image ? errorMessage("image", errors.image) : null} onPick={pickImage} onRemove={removeImage} />
-        </fieldset>
+        {!account && (
+          <fieldset disabled={flow.locked} className="min-w-0">
+            <PhotoPicker preview={preview} error={errors.image ? errorMessage("image", errors.image) : null} onPick={pickImage} onRemove={removeImage} />
+          </fieldset>
+        )}
       </form>
     </>
+  );
+}
+
+type CardSelectProps = { cards: RecordFormAccount["cards"]; method: string; value: string; onChange: (v: string) => void; error: string | null };
+
+/**
+ * 로그인한 계정의 카드 칸 — 서버에 등록한 카드에서 고른다(같은 결제수단 먼저). 등록은 앱에서 한다.
+ * 이미 적힌 이름이 목록에 없으면(내려간 카드로 적은 지난 기록) 그 이름도 한 줄 남겨 고치지 않으면 그대로 저장된다
+ */
+function CardSelect({ cards, method, value, onChange, error }: CardSelectProps) {
+  const names = [...new Set([...cards.filter((c) => c.paymentMethod === method), ...cards.filter((c) => c.paymentMethod !== method)].map((c) => c.name))];
+  if (value && !names.includes(value)) names.unshift(value);
+  return (
+    <Field id="field-cardName" label={form.labels.cardName} error={error}>
+      {names.length ? (
+        <select
+          id="field-cardName"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-invalid={!!error}
+          aria-describedby={error ? "field-cardName-error" : undefined}
+          className={`${inputClass(!!error)} h-11.5 sv-text-body-15`}
+        >
+          <option value="">{form.cardNone}</option>
+          {names.map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <p className="sv-text-support-13 text-sv-text-3">{form.noCards}</p>
+      )}
+    </Field>
   );
 }

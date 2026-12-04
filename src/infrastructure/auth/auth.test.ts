@@ -56,12 +56,12 @@ describe("BackendApiClient · BackendAccountGateway", () => {
   it("social-login 은 nonce 와 웹 기기 정보만 보낸다(인가 코드 없음)", async () => {
     const seen: Seen[] = [];
     const gw = new BackendAccountGateway(
-      new BackendApiClient("https://api.test", null, null, fakeFetch(200, { success: true, data: { access_token: "a", refresh_token: "r", expires_in: 900, next_step: "consent" } }, seen)),
+      new BackendApiClient("https://api.test", null, null, fakeFetch(200, { success: true, data: { access_token: "a", refresh_token: "r", expires_in: 900, next_step: "consent", user: { nickname: "단단" } } }, seen)),
     );
     const device = { device_id: "d", platform: "web" as const, os_version: "macOS", app_version: "0.1.0" };
     const r = await gw.socialLogin({ provider: "google", idToken: "id", nonce: "n".repeat(43), device });
     expect(JSON.parse(String(seen[0].init.body))).toEqual({ provider: "google", id_token: "id", nonce: "n".repeat(43), device_info: device });
-    expect(r).toEqual({ accessToken: "a", refreshToken: "r", expiresInSec: 900, nextStep: "consent" });
+    expect(r).toEqual({ accessToken: "a", refreshToken: "r", expiresInSec: 900, nextStep: "consent", nickname: "단단" });
   });
 
   it("갱신 경합은 SessionContested, 무효 · 폐기는 SessionEnded, 그 밖은 서버 문장 그대로", async () => {

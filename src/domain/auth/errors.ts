@@ -26,6 +26,14 @@ export class SessionEndedError extends DomainError {
 }
 
 /**
+ * 필수 동의가 빠졌다(서버 `consent_required` — 약관 개정 등). 쓰기만 막힌다.
+ * 화면은 쿠키의 가입 단계 사본을 다시 맞춰(/app/auth/sync) 동의 화면으로 보낸다.
+ */
+export class ConsentRequiredError extends DomainError {
+  readonly code = "consent_required";
+}
+
+/**
  * 다른 탭 · 요청이 같은 refresh 토큰으로 먼저 갱신했다(서버 `refresh_token_superseded`).
  * 탈취가 아니라 경합이다 — 세션을 지우지 말고, 브라우저가 최신 쿠키로 한 번 다시 요청하게 한다.
  */

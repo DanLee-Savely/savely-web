@@ -13,7 +13,7 @@ import { SaveConsentsService } from "./SaveConsentsService";
 const now = new Date("2026-12-04T00:00:00Z");
 const clock: Clock = { now: () => now };
 const device: WebDeviceInfo = { device_id: "d", platform: "web", os_version: "macOS", app_version: "0.1.0" };
-const login: BackendLogin = { accessToken: "acc", refreshToken: "ref", expiresInSec: 900, nextStep: "nickname" };
+const login: BackendLogin = { accessToken: "acc", refreshToken: "ref", expiresInSec: 900, nextStep: "nickname", nickname: null };
 
 class FakeGateway implements AccountGateway {
   calls: unknown[] = [];
@@ -49,6 +49,7 @@ describe("CompleteLoginService", () => {
     expect(gw.calls[0]).toEqual(["socialLogin", { provider: "kakao", idToken: "kakao-id-token", nonce: tx.nonce, device }]);
     expect(r.session.accessToken).toBe("acc");
     expect(r.step).toBe("nickname");
+    expect(r.session.ready).toBe(false); // 닉네임이 남았다 — 기록 화면은 아직 열지 않는다
     expect(r.returnTo).toBe("/app/account");
   });
 
@@ -75,9 +76,10 @@ describe("RefreshSessionService", () => {
   });
   it("곧 만료면 갱신하고 회전된 새 토큰을 준다", async () => {
     const gw = new FakeGateway();
-    const r = await new RefreshSessionService(gw, clock).execute(AuthSession.fromTokens("a", "r", 30, now), "d");
+    const r = await new RefreshSessionService(gw, clock).execute(AuthSession.fromTokens("a", "r", 30, now, { ready: true, nickname: "단단" }), "d");
     expect(gw.calls[0]).toEqual(["refresh", { refreshToken: "r", deviceId: "d" }]);
     expect(r.session.refreshToken).toBe("ref2");
+    expect([r.session.ready, r.session.nickname]).toEqual([true, "단단"]); // 갱신해도 닉네임 · ready 는 그대로
   });
 });
 
@@ -102,13 +104,13 @@ describe("GetSignupStepService — 앱과 같은 순서", () => {
     const gw = new FakeGateway();
     const s = new GetSignupStepService(gw);
     gw.profileValue = { nickname: null, onboardingCompletedAt: null, authProviders: [] };
-    expect(await s.execute("t")).toBe("nickname");
+    expect((await s.execute("t")).step).toBe("nickname");
     gw.profileValue = { nickname: "단단", onboardingCompletedAt: null, authProviders: [] };
     gw.consentValue = { allRequiredGranted: false, granted: {} };
-    expect(await s.execute("t")).toBe("consent");
+    expect((await s.execute("t")).step).toBe("consent");
     gw.consentValue = { allRequiredGranted: true, granted: {} };
-    expect(await s.execute("t")).toBe("onboarding");
+    expect((await s.execute("t")).step).toBe("onboarding");
     gw.profileValue = { nickname: "단단", onboardingCompletedAt: "2026-12-01T00:00:00Z", authProviders: [] };
-    expect(await s.execute("t")).toBe("home");
+    expect(await s.execute("t")).toEqual({ step: "home", nickname: "단단" });
   });
 });
