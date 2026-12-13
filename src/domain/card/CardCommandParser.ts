@@ -21,6 +21,8 @@ const EDGE_MARKS = /^[\s\-–—~:·()[\]"'.,?!]+|[\s\-–—~:·()[\]"'.,?!]+$/
 const TRAILING_JOSA = /(?<=카드)(?:으로|로|을|를|은|는|이|가|도)?$/;
 
 const isCardWord = (token: string): boolean => token.endsWith("카드");
+/** 카드의 종류를 말하는 낱말 — 다른 카드 이름과 함께 오면 이름에서 뺀다 */
+const KIND_WORDS: readonly string[] = ["신용카드", "체크카드", "신용", "체크"];
 
 export class CardCommandParser {
   /**
@@ -37,8 +39,14 @@ export class CardCommandParser {
     // 결제수단이 아닌 카드만 있으면 카드 등록 이야기가 아니다
     if (tokens.filter(isCardWord).every((t) => NOT_PAYMENT_WORDS.includes(t))) return null;
     // 「카드 등록 삼성카드」의 앞 「카드」는 이름이 아니다. 「카드」만 적었으면 이름이 없는 것이다
-    const named = tokens.filter((t) => t !== "카드");
+    let named = tokens.filter((t) => t !== "카드");
+    // 종류 낱말(2026-12-04 대표 확인, 앱과 같다): 다른 낱말이 이미 「…카드」로 끝나면(`현대카드 신용카드`)
+    // 「신용카드」 · 「체크카드」 · 「신용」 · 「체크」는 이름이 아니라 종류다. 그 밖에는 이름에 남긴다 — `신한 체크카드`는 그 자체가 이름이다
+    const kindWords = named.filter((t) => KIND_WORDS.includes(t));
+    const hasOtherCard = named.some((t) => isCardWord(t) && !KIND_WORDS.includes(t));
+    if (hasOtherCard && kindWords.length) named = named.filter((t) => !KIND_WORDS.includes(t));
     const name = named.some(isCardWord) ? named.join(" ") : "";
-    return { name, method: name.includes("체크") ? "check_card" : "credit_card" };
+    const saysCheck = name.includes("체크") || (hasOtherCard && kindWords.some((w) => w.includes("체크")));
+    return { name, method: saysCheck ? "check_card" : "credit_card" };
   }
 }

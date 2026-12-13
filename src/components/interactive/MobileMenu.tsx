@@ -58,6 +58,9 @@ export function MobileMenu() {
         >
           {mobileMenu.cta}
         </AppButton>
+        <AppButton asChild size="l" variant="outline" className="w-full">
+          <a href="/app/login">{mobileMenu.login}</a>
+        </AppButton>
         <p className="sv-text-support-13 text-sv-text-3">{mobileMenu.note}</p>
       </SheetContent>
     </Sheet>

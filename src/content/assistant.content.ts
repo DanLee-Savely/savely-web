@@ -3,6 +3,7 @@ import { RecordDateReader } from "@/domain/assistant/RecordDateReader";
 import { CARD_LIMITS } from "@/domain/card/OwnedCard";
 import { RECURRING_LIMITS } from "@/domain/recurring/RecurringRules";
 import { formatAmount } from "@/lib/recordFormat";
+import { appContent } from "./app.content";
 
 // 「대화로 기록하기」 패널 문구 (docs/spec/80-record-assistant.md §10).
 // 모바일 앱의 문구를 그대로 쓴다(정본). 정형 문구다 — 자유 대화처럼 꾸미지 않고, 소비에 대한 평가 · 조언을 넣지 않는다.
@@ -28,6 +29,8 @@ export const assistantContent = {
   greetingDate: "다른 날의 기록은 「어제 커피 만원」처럼 날짜와 함께 적어 주세요",
   greetingMore: "고정지출과 카드도 여기서 등록할 수 있어요",
 
+  // 결제수단 되묻기(앱 §15, 대표 문구 2026-11-27)
+  payAsk: "어떤 결제수단을 이용했나요?",
   amountNotFound: "금액을 찾지 못했어요. 「커피 4500원」처럼 금액을 함께 적어 주세요",
   invalidAmount: "금액이 0원이거나 너무 큰 항목은 뺐어요",
   invalidDate: `오늘보다 뒤이거나 ${DRAFT_LIMITS.maxDaysBack}일보다 오래된 날짜의 항목은 뺐어요`,
@@ -50,7 +53,7 @@ export const assistantContent = {
 
   sheet: {
     title: "항목 수정",
-    labels: { kind: "종류", date: "날짜", title: "내용", amount: "금액", categoryId: "카테고리", paymentMethod: "결제수단", cardName: "카드 이름", memo: "메모" },
+    labels: { kind: "종류", date: "날짜", title: "내용", amount: "금액", categoryId: "카테고리", paymentMethod: "결제수단", cards: "카드", cardName: "카드 이름", memo: "메모" },
     titlePlaceholder: "예: 점심 김치찌개",
     cardNamePlaceholder: "예: 삼성카드",
     memoPlaceholder: "선택",
@@ -155,6 +158,11 @@ const c = assistantContent;
 /** 첫 안내 — 지출만이 아니라 수입도 함께 적게 한다. 화면 날짜가 오늘이 아니면 「M월 D일에」 */
 export const greeting = (screenDate: string, today: string): string =>
   [`${screenDate === today ? "오늘" : `${monthDay(screenDate)}에`} 쓴 돈과 들어온 돈을 편하게 적어 주세요.`, c.example, c.greetingDate, c.greetingMore].join("\n");
+
+/** 되묻기 버튼 · 글자로 답했을 때의 이름 — 카드면 카드 이름, 아니면 결제수단 이름 */
+export const paymentLabel = (choice: { method: string; cardName: string | null }): string => choice.cardName ?? appContent.paymentMethods[choice.method] ?? choice.method;
+/** 글자로 답했을 때 붙이는 안내(앱 「결제수단에 「○○」 적었어요」 — 앱도 「확인 필요」로 표시한 문구) */
+export const paymentFilled = (label: string): string => `결제수단에 「${label}」 적었어요`;
 
 export const draftsReady = (count: number): string => `${count}건으로 정리했어요. 맞는지 확인하고 저장해 주세요`;
 export const unparsedNote = (pieces: readonly string[]): string => `이 부분은 알아듣지 못했어요: ${pieces.map((p) => `「${p}」`).join(", ")}`;

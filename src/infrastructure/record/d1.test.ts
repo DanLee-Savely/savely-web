@@ -100,11 +100,11 @@ describe("D1RecordRepository (0002 적용 뒤)", () => {
     const page = await repo.list(1, 10);
     expect([page.total, page.items.map((e) => e.id)]).toEqual([3, rows.map((r) => r.id)]);
     const changed = { ...rows[2], amount: 21000, paymentMethod: "cash", cardName: null, updatedAt: "2026-10-27T00:00:00.000Z" };
-    expect(await repo.update(RecordEntry.restore(changed))).toBe(true);
+    expect((await repo.update(RecordEntry.restore(changed)))).not.toBeNull();
     expect((await repo.findById(changed.id))?.toData()).toEqual(changed);
     expect((await repo.delete(rows[1].id))?.toData()).toEqual(rows[1]);
     expect(await repo.findById(rows[1].id)).toBeNull();
-    expect(await repo.update(RecordEntry.restore(rows[1]))).toBe(false);
+    expect(await repo.update(RecordEntry.restore(rows[1]))).toBeNull();
   });
 });
 

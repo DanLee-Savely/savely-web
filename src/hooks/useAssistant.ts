@@ -1,14 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { interpretSentence, type InterpretResponse, loadAssistantEntry, registerCard, registerRecurring, removeRecurring, saveDrafts, type SaveResponse, updateRecurring, type WriteError } from "@/app/app/assistant/actions";
+import { useRef, useState } from "react";
+import { interpretSentence, type InterpretResponse, loadAssistantEntry, registerCard, registerRecurring, removeRecurring, saveDrafts, type SaveResponse, skipRecurringMonth, updateRecurring, type WriteError } from "@/app/app/assistant/actions";
 import type { AssistantEntryPoint } from "@/application/analytics/AnalyticsPort";
 import type { AssistantEntry } from "@/application/assistant/GetAssistantEntryService";
 import type { DraftSaveItem } from "@/application/assistant/SaveDraftsService";
 import { assistantContent } from "@/content/assistant.content";
 import type { FrequentItem } from "@/domain/assistant/AssistantInsights";
 import { DRAFT_LIMITS, DraftValidator } from "@/domain/assistant/DraftValidator";
+import { matchPaymentAnswer } from "@/domain/assistant/PaymentAsk";
 import { type RecurringDue, type RecurringInput, RecurringItem } from "@/domain/recurring/RecurringItem";
 import { assistantFunnel, clock } from "@/infrastructure/container";
 import { AssistantSession, type DraftCard, type EntryBlock, type RecurringCard } from "@/interaction/AssistantSession";
@@ -48,6 +49,8 @@ export function useAssistant(today: string) {
   const [frequent, setFrequent] = useState<FrequentItem[]>([]);
   /** 저장 · 등록 실패 안내(code). 다음 동작에서 지운다 */
   const [error, setError] = useState<"RATE_LIMITED" | "SAVE_FAILED" | "WRITE_FAILED" | null>(null);
+  /** 「기록할게요」로 만든 카드 id → 고정지출 id. 저장할 때 기록에 연결로 싣는다(로그인한 계정만 서버에 남는다, 85-login §12) */
+  const dueLinks = useRef(new Map<string, string>());
   const change = (fn: (s: AssistantSession) => AssistantSession) => setSession((s) => s && fn(s));
   const writeFailed = (res: WriteError) => {
     if (res.error === "RATE_LIMITED") assistantFunnel.limited();
@@ -90,6 +93,14 @@ export function useAssistant(today: string) {
 
   const send = async () => {
     if (!session) return;
+    // 결제수단을 묻는 중에 선택지 이름만 적었으면(「우리카드로」 · 「현금이요」) 답이다 — 서버에 보내지 않는다(앱 판정 0번, §15)
+    const asking = session.askingPayment;
+    const answer = asking === null || session.busy ? null : matchPaymentAnswer(input, session.paymentAsk(asking));
+    if (asking !== null && answer) {
+      change((s) => s.answerPayment(asking, answer, input));
+      setInput("");
+      return;
+    }
     const sent = session.send(input);
     if (sent === session) return;
     const text = input.trim();
@@ -120,7 +131,8 @@ export function useAssistant(today: string) {
     if (saving === session) return;
     setSession(saving);
     setError(null);
-    const res = await saveDrafts(saving.pending.map(toItem), saving.screenDate).catch((): SaveResponse => ({ ok: false, error: "SERVER_ERROR" }));
+    const items = saving.pending.map((card) => ({ ...toItem(card), recurringItemId: dueLinks.current.get(card.id) ?? null }));
+    const res = await saveDrafts(items, saving.screenDate).catch((): SaveResponse => ({ ok: false, error: "SERVER_ERROR" }));
     if (res.ok) {
       change((s) => s.markSaved({ count: res.count, days: res.days, dayExpense: res.dayExpense }));
       assistantFunnel.saved(res.count);
@@ -143,6 +155,8 @@ export function useAssistant(today: string) {
       return null;
     }
     const id = newId();
+    // 이 카드를 저장하면 기록에 고정지출 연결을 남긴다(로그인한 계정 — 앱 월 결산 표시)
+    dueLinks.current.set(id, due.item.id);
     change((s) => s.addDraft(draft, () => id).answerDue());
     return id;
   };
@@ -210,6 +224,8 @@ export function useAssistant(today: string) {
     /** 「이번 달은 아니에요」 — 이 달에는 이 방문자에게 다시 묻지 않는다 */
     skipDue: (due: RecurringDue) => {
       assistantPrefs.skip(due.item.id, due.dueDate.slice(0, 7));
+      // 로그인한 계정은 서버에도 남긴다 — 앱에서도 그 달에 다시 묻지 않는다. 실패해도 이 브라우저는 다시 묻지 않는다
+      void skipRecurringMonth(due.item.id, due.dueDate.slice(0, 7)).catch(() => undefined);
       change((s) => s.answerDue());
     },
     submitCard,

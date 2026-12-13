@@ -161,5 +161,24 @@ export const PAYMENT_SUFFIXES: readonly (readonly [string, string])[] = [
 /** 「카드」로 끝나지만 결제수단이 아닌 덩어리 */
 export const NOT_PAYMENT_WORDS: readonly string[] = ["교통카드", "기프트카드", "포인트카드", "명함카드"];
 
+/**
+ * 종류를 밝혀 적는 머리말 낱말 (앱 record_keywords.dart kKindHeaderWords, 2026-11-26 대표 확인 — `오늘 수입 2라운드 15만원 팁 3만원`).
+ * 띄어 쓴 한 덩어리가 이 낱말과 똑같을 때만 맞는다(`수입:` 처럼 쌍점이 붙은 것 포함) — `수입산` `고정수입` `지출내역`은 아니다.
+ * 한 번 적으면 뒤 항목이 이어받는다(날짜와 같다). 내용에서는 빼고, 카테고리는 정하지 않는다
+ */
+export const KIND_HEADER_WORDS: Readonly<Record<string, "income" | "expense">> = { 수입: "income", 지출: "expense" };
+
+/** 「수입」 바로 뒤에 오면 수입품으로 읽는 카테고리 — `수입 맥주 2만원`은 번 돈이 아니다. 물건을 사는 카테고리만 */
+export const IMPORTED_GOODS_CATEGORIES: readonly string[] = ["food", "cafe", "grocery", "convenience", "shopping", "beauty", "alcohol", "pet", "baby"];
+
+/** 카테고리 사전에는 없지만 「수입 ○○」로 흔히 적는 물건. 위 예외에만 쓴다 — 카테고리를 정하지 않는다 */
+export const IMPORTED_GOODS_WORDS: readonly string[] = ["과자", "초콜릿", "치즈", "식품", "식료품", "잡화", "가전", "가구", "의류", "원두", "브랜드"];
+
+/**
+ * 돈을 **번** 쪽임을 알리는 낱말. 띄어 쓴 한 덩어리가 이 낱말로 시작하면 맞는다(`벌었어` `벌음`). 그 항목만 수입이고 내용에서 뺀다.
+ * `받음` `받았어`는 넣지 않는다(대표 2026-11-26) — `마사지 받았어 5만원`처럼 지출인 문장이 많다
+ */
+export const EARNED_WORDS: readonly string[] = ["벌었", "벌음"];
+
 /** 돈을 **준** 쪽임을 알리는 낱말. 띄어 쓴 한 덩어리가 이 낱말로 시작하면 맞는다. 수입 낱말과 함께 있으면 지출로 본다(`엄마 용돈 드림`) */
 export const GAVE_WORDS: readonly string[] = ["드림", "드렸", "드려", "줌", "줬", "보냄", "보냈"];
