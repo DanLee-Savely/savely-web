@@ -19,7 +19,7 @@ const pill = "inline-flex w-fit items-center gap-1.5 rounded-sv-pill px-3 py-1 s
 type SettlePanelProps = { date: string; today: string; state: SettleDayState; records: RecordData[] };
 
 // 달력의 고른 날 — 하루 마무리 자리(로그인한 계정만, 85-login §11). 앱 기록 탭의 날짜 칸과 같은 규칙:
-// 기록이 있으면 「하루 돌아보기」, 없으면 「무지출로 마무리」. 오늘은 마무리 시각부터. 마무리한 날은 「마무리 완료」만
+// 기록이 있으면 「하루 돌아보기」, 없으면 「무기록으로 마무리」. 오늘은 마무리 시각부터. 마무리한 날은 「마무리 완료」만
 export function SettlePanel({ date, today, state, records }: SettlePanelProps) {
   const flow = useSettleDay(date);
   const hasRecords = records.length > 0;

@@ -4,9 +4,9 @@
 export const SETTLE_OUTCOMES = [
   "today", // 오늘 마무리, 보상 있음
   "late", // 지난 날 마무리, 보상 있음(당일의 절반)
-  "noSpendRewarded", // 무지출, 보상 있음
-  "noSpendNoReward", // 무지출, 이번 달 무지출 보상 횟수를 다 씀
-  "noSpendLate", // 지난 날의 무지출 — 보상 없음
+  "noSpendRewarded", // 기록 0건(화면 문구는 「무기록」 — 앱 2026-12-13. 이름은 서버 계약 no_spend 그대로), 보상 있음
+  "noSpendNoReward", // 기록 0건, 이번 달 무기록 보상 횟수를 다 씀
+  "noSpendLate", // 지난 날의 무기록 마무리 — 보상 없음
   "tooLate", // 4일 이상 지남 — 보상 없음
   "alreadyRewarded", // 이미 마무리한 날
   "capped", // 이번 달 적립 한도에 닿아 0

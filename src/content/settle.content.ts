@@ -14,8 +14,8 @@ export const settleContent = {
     noRecords: "기록 없음",
     perfectWeek: "완벽한 주",
     review: "하루 돌아보기",
-    noSpend: "무지출로 마무리",
-    noSpendBeforeGate: "{time}부터 무지출로 마무리",
+    noSpend: "무기록으로 마무리",
+    noSpendBeforeGate: "{time}부터 무기록으로 마무리",
     beforeGate: "하루 마무리는 {time}부터 할 수 있어요. 그때 하루를 돌아보고 마무리하면 SVX가 적립돼요.",
   },
 
@@ -25,8 +25,8 @@ export const settleContent = {
     close: "닫기",
     income: "수입",
     expense: "지출",
-    emptyToday: "오늘은 지출이 없었어요",
-    emptyPast: "이 날은 지출이 없었어요",
+    emptyToday: "오늘은 기록이 없어요",
+    emptyPast: "이 날은 기록이 없어요",
     reasons: "왜 썼나요",
     feelings: "그때 기분",
     feelingsEmpty: "이 날은 기분을 남기지 않았어요. 기록을 눌러 지금이라도 남길 수 있어요.",
@@ -50,8 +50,8 @@ export const settleContent = {
     tooLate: "4일이 지난 기록이라 보상은 없어요",
     capped: "이번 달 적립 한도에 도달했어요",
     alreadyRewarded: "이미 보상을 받은 날이에요",
-    noSpendNoReward: "이번 달 무지출 보상 횟수를 다 썼어요",
-    noSpendLate: "지난 날의 무지출은 보상이 없어요",
+    noSpendNoReward: "이번 달 무기록 보상 횟수를 다 썼어요",
+    noSpendLate: "지난 날의 무기록 마무리는 보상이 없어요",
     onlyRepayment: "상환만 있는 날은 보상이 없어요",
     importOnly: "가져온 기록만 있는 날은 보상이 없어요",
   } as Partial<Record<SettleOutcome, string>>,
@@ -60,7 +60,7 @@ export const settleContent = {
   result: {
     weekBonus: "완벽한 주를 완성했어요",
     late: "지난 날 마무리 완료",
-    noSpend: "무지출 마무리 완료",
+    noSpend: "무기록 마무리 완료",
     today: "오늘 마무리 완료",
     amount: "+{n}",
     unit: "SVX",
@@ -76,10 +76,10 @@ export const settleContent = {
   /** 보상이 없는 마무리 — 짧은 알림. {n} 적립 · {streak} 「 · 연속 N일」(모르면 빈칸) · {bonus} 「 · 완벽한 주 보너스 +N SVX」 */
   toast: {
     today: "오늘 마무리 완료 · +{n} SVX 적립{streak}{bonus}",
-    noSpendRewarded: "무지출 마무리 완료 · +{n} SVX 적립{streak}{bonus}",
+    noSpendRewarded: "무기록 마무리 완료 · +{n} SVX 적립{streak}{bonus}",
     late: "지난 날 마무리 완료 · +{n} SVX (당일의 절반)",
-    noSpendNoReward: "무지출 마무리 완료 · 이번 달 무지출 보상 한도를 넘어 보상은 없어요",
-    noSpendLate: "무지출 마무리 완료 · 지난 날이라 보상은 없어요",
+    noSpendNoReward: "무기록 마무리 완료 · 이번 달 무기록 보상 한도를 넘어 보상은 없어요",
+    noSpendLate: "무기록 마무리 완료 · 지난 날이라 보상은 없어요",
     tooLate: "마무리 완료 · 4일 이상 지나 이번 건은 보상이 없어요",
     alreadyRewarded: "이미 마무리한 날이에요",
     capped: "마무리 완료 · 이번 달 적립 한도에 도달했어요",
@@ -104,7 +104,7 @@ export const settleContent = {
     next: "내일 마무리는 {time}부터예요",
     streak: "{n}일 연속 달성 중",
     streakStart: "오늘 마무리하면 연속 1일째예요",
-    emptyDue: "쓴 돈이 없는 날도 마무리할 수 있어요",
+    emptyDue: "기록이 없는 날도 마무리할 수 있어요",
   },
 
   points: {
@@ -122,7 +122,7 @@ export const settleContent = {
     titles: {
       daily: "하루 마무리",
       late: "지난 날 마무리",
-      noSpend: "무지출 마무리",
+      noSpend: "무기록 마무리",
       weekBonus: "완벽한 주 보너스",
       ad: "광고 보너스",
       earn: "포인트 적립",
