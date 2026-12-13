@@ -134,6 +134,20 @@ describe("CheckedRecordParser — 단일 입구", () => {
   });
 });
 
+describe("사전 — 쿠팡 (앱 2026-12-13 대표 확인)", () => {
+  const category = (text: string) => checked.parse(text).drafts.map((d) => d.categoryId);
+
+  it("쿠팡은 마트·생필품, 쿠팡이츠는 식비, 쿠팡 와우 · 스포츠패스는 구독", () => {
+    for (const text of ["쿠팡 15000", "쿠팡 3만원", "쿠팡에서 생수 12000", "쿠팡 로켓프레시 23000"]) expect(category(text), text).toEqual(["grocery"]);
+    expect(category("쿠팡이츠 34500")).toEqual(["food"]);
+    for (const text of ["쿠팡와우 7890", "쿠팡 와우 7890", "쿠팡 스포츠패스 9900", "쿠팡 스포츠 패스 9900", "쿠팡플레이 9900"]) {
+      expect(category(text), text).toEqual(["subscription"]);
+    }
+    // 편의점 낱말이 같이 있으면 편의점이 먼저다(장소 우선 — 예전 규칙 그대로).
+    expect(category("쿠팡 cu 3000")).toEqual(["convenience"]);
+  });
+});
+
 describe("RecurringCommandParser.findByName", () => {
   const items = ["넷플릭스", "넷플릭스 프리미엄", "통신비", "유튜브 Premium"].map((title) => ({ title }));
   it("통째로 든 이름(긴 이름 우선) → 일부만 든 이름 → 없음", () => {
