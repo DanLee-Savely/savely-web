@@ -61,6 +61,7 @@ export type SitemapEntry = { path: string; lastModified: string };
 const STATIC_PAGES: SitemapEntry[] = [
   { path: "/home", lastModified: "2026-11-27" },
   { path: "/home/privacy", lastModified: "2026-11-27" },
+  { path: "/home/delete-account", lastModified: "2026-12-09" },
 ];
 
 /**
