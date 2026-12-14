@@ -10,12 +10,12 @@ const site = { origin: "https://www.savelyglobal.com", name: "세이블리", log
 describe("사이트맵 (91-content §4-8)", () => {
   it("게시한 글이 없으면 늘 있는 페이지뿐이다 — 가이드 목록도 없다(404라서)", () => {
     const catalog = new GuideCatalog([article("draft-post", "draft", "게시일")]);
-    expect(sitemapEntries(catalog).map((e) => e.path)).toEqual(["/home", "/home/privacy"]);
+    expect(sitemapEntries(catalog).map((e) => e.path)).toEqual(["/home", "/home/privacy", "/home/delete-account"]);
   });
 
   it("게시한 글은 고친 날짜와 함께 자동으로 들어가고, 초안은 들어가지 않는다. 목록의 날짜는 가장 최근에 고친 글의 날짜다", () => {
     const catalog = new GuideCatalog([article("a-post", "published", "2026-12-01", "2026-12-10"), article("b-post", "published", "2026-12-08"), article("c-draft", "draft", "게시일")]);
-    expect(sitemapEntries(catalog).slice(2)).toEqual([
+    expect(sitemapEntries(catalog).slice(3)).toEqual([
       { path: "/home/guide", lastModified: "2026-12-10" },
       { path: "/home/guide/b-post", lastModified: "2026-12-08" },
       { path: "/home/guide/a-post", lastModified: "2026-12-10" },
