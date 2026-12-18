@@ -20,7 +20,8 @@ describe("방문 통계 설정", () => {
     const text = (n: number) => sections.find((s) => s.title.startsWith(`${n}. `))?.items.join("\n") ?? "";
     expect(sections.map((s) => s.title)).toEqual([
       "1. 처리 목적", "2. 처리 항목", "3. 보유 기간과 파기", "4. 제3자 제공", "5. 처리 위탁과 국외 이전", "6. 쿠키 등 자동 수집 장치",
-      "7. 정보주체의 권리", "8. 안전성 확보 조치", "9. 개인정보 보호책임자", "10. 권익 침해 구제", "11. 방침 변경",
+      "7. 만 14세 미만 아동", "8. 정보주체의 권리", "9. 안전성 확보 조치", "10. 개인정보 보호책임자", "11. 권익 침해 구제",
+      "12. 방침 변경",
     ]);
     expect(text(2)).toContain("방문 통계:");
     expect(text(2)).not.toContain("쿠키는 저장하지 않");
@@ -34,7 +35,7 @@ describe("방문 통계 설정", () => {
     const policy = homeContent.privacy.sections.flatMap((s) => s.items).join("\n");
     const on = NAVER_ANALYTICS_ID !== "";
     expect(policy.includes("네이버 애널리틱스")).toBe(on);
-    expect(policy.includes("받는 곳 ⑤: 네이버 주식회사 (대한민국)")).toBe(on);
+    expect(policy.includes("받는 곳 ⑦: 네이버 주식회사 (대한민국)")).toBe(on);
   });
 
   it("Amplitude 키와 방침의 Amplitude 문장은 함께 있거나 함께 없다 (§2-11 — 키를 넣는 배포에 방침 변경이 함께 있어야 한다)", () => {
