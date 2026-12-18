@@ -9,6 +9,7 @@ export type GuideFormatCode =
   | "EMPTY_BODY"
   | "UNSUPPORTED_SYNTAX"
   | "INVALID_LINK"
+  | "INVALID_IMAGE"
   | "UTM_ON_INTERNAL_LINK"
   | "DUPLICATE_SLUG";
 

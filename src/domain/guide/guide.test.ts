@@ -40,6 +40,22 @@ describe("GuideArticle — 머리말", () => {
   });
 });
 
+describe("GuideArticle — 그림", () => {
+  it("표지(cover)와 본문 그림의 파일 이름을 모아 준다. 표지가 없으면 null이다", () => {
+    const a = GuideArticle.parse(source({ cover: "00-cover.png" }, "문단\n\n![설명](01-a.png)\n\n![다른 설명](02-b.png)"));
+    expect(a.cover).toBe("00-cover.png");
+    expect(a.imageFiles).toEqual(["00-cover.png", "01-a.png", "02-b.png"]);
+    const plain = GuideArticle.parse(source());
+    expect(plain.cover).toBeNull();
+    expect(plain.imageFiles).toEqual([]);
+  });
+
+  it("표지도 파일 이름만 받는다", () => {
+    expect(code(() => GuideArticle.parse(source({ cover: "/home/cover.png" })))).toBe("INVALID_IMAGE");
+    expect(code(() => GuideArticle.parse(source({ cover: "https://example.com/cover.png" })))).toBe("INVALID_IMAGE");
+  });
+});
+
 describe("GuideMarkdown — 본문", () => {
   it("소제목 · 문단 · 목록을 블록으로 읽는다. 이어진 줄은 한 문단이다", () => {
     const blocks = GuideMarkdown.parse("첫 줄\n둘째 줄\n\n## 큰 소제목\n### 작은 소제목\n\n- 하나\n- 둘\n\n1. 첫째\n2. 둘째");
@@ -60,8 +76,24 @@ describe("GuideMarkdown — 본문", () => {
   });
 
   it("지원하지 않는 문법은 기호째 내보내지 않고 멈춘다", () => {
-    for (const body of ["# 큰 제목", "#### 너무 작은 제목", "> 인용", "```\n코드\n```", "| 표 | 칸 |", "![그림](/a.png)", "<b>태그</b>", "---", "* 별표 목록", "짝이 안 맞는 **굵게", "코드 `조각`"]) {
+    for (const body of ["# 큰 제목", "#### 너무 작은 제목", "> 인용", "```\n코드\n```", "| 표 | 칸 |", "<b>태그</b>", "---", "* 별표 목록", "짝이 안 맞는 **굵게", "코드 `조각`"]) {
       expect(code(() => GuideMarkdown.parse(body)), body).toBe("UNSUPPORTED_SYNTAX");
+    }
+  });
+
+  it("그림은 줄 하나에 `![설명](파일.png)`로 쓴다. 설명은 그림 아래 글이자 대체 글이다", () => {
+    expect(GuideMarkdown.parse("앞 문단\n\n![한눈에 비교](01-compare.png)\n\n뒤 문단")).toEqual([
+      { type: "paragraph", inlines: [{ type: "text", text: "앞 문단" }] },
+      { type: "image", file: "01-compare.png", alt: "한눈에 비교" },
+      { type: "paragraph", inlines: [{ type: "text", text: "뒤 문단" }] },
+    ]);
+    // 빈 줄 없이 붙여 써도 앞 문단을 끊고 그림으로 읽는다
+    expect(GuideMarkdown.parse("문단\n![설명](a.png)").map((b) => b.type)).toEqual(["paragraph", "image"]);
+  });
+
+  it("그림은 저장소에 든 파일 이름만 받는다 — 경로 · 바깥 주소 · 빈 설명 · 문장 안의 그림은 멈춘다", () => {
+    for (const body of ["![그림](/a.png)", "![그림](https://example.com/a.png)", "![그림](../a.png)", "![그림](A.PNG)", "![그림](a.jpg)", "![](a.png)", "![ ](a.png)", "![그림](a.png) 뒤에 글", "문장 안의 ![그림](a.png)", "- ![그림](a.png)", "## ![그림](a.png)"]) {
+      expect(code(() => GuideMarkdown.parse(body)), body).toBe("INVALID_IMAGE");
     }
   });
 
