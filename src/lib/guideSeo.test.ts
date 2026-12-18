@@ -48,6 +48,11 @@ describe("사이트맵 수정일 · 소개 페이지 구조화 데이터 (90-mea
 describe("Article 구조화 데이터 (91-content §4-7)", () => {
   const data = articleJsonLd(article("a-post", "published", "2026-12-01", "2026-12-10"), site);
 
+  it("표지가 있으면 image에 전체 주소로 넣고, 없으면 image 칸이 없다", () => {
+    expect(articleJsonLd(article("a-post", "published", "2026-12-01"), site, "/_next/static/media/00-cover.abc.png").image).toEqual(["https://www.savelyglobal.com/_next/static/media/00-cover.abc.png"]);
+    expect("image" in data).toBe(false);
+  });
+
   it("Google이 Article에 권장하는 칸이 있다: headline · datePublished · dateModified · author", () => {
     expect(data).toMatchObject({
       "@context": "https://schema.org",
