@@ -456,7 +456,19 @@ const reopened50 = await panel.count();
 await page.goto(`${B}/app/records?chat=1`, { waitUntil: "networkidle" });
 await page.waitForTimeout(600);
 const other50 = await panel.count();
-log("Q50", url50 === "/app" && reopened50 === 0 && other50 === 0, `/app?chat=1 → 패널 열림 · 주소 ${url50} → 새로고침 뒤 패널 ${reopened50}개 · 홈이 아닌 화면(/app/records?chat=1)에서는 패널 ${other50}개`);
+// chat만 지운다 — utm_* 같은 나머지 쿼리는 늦게 켜지는 방문 통계 스크립트가 읽어야 한다(90 §2-4)
+await page.goto(`${B}/app?chat=1&utm_source=naver_blog`, { waitUntil: "networkidle" });
+await panel.waitFor();
+await page.waitForURL((u) => !u.searchParams.has("chat"));
+const utm50 = page.url().replace(B, "");
+await page.reload({ waitUntil: "networkidle" });
+await page.waitForTimeout(600);
+const utmReopened50 = await panel.count();
+log(
+  "Q50",
+  url50 === "/app" && reopened50 === 0 && other50 === 0 && utm50 === "/app?utm_source=naver_blog" && utmReopened50 === 0,
+  `/app?chat=1 → 패널 열림 · 주소 ${url50} → 새로고침 뒤 패널 ${reopened50}개 · 홈이 아닌 화면(/app/records?chat=1)에서는 패널 ${other50}개 · /app?chat=1&utm_source=naver_blog → 주소 ${utm50} → 새로고침 뒤 패널 ${utmReopened50}개`,
+);
 
 // Q51 소개 사이트 05b 구역: S05와 S06 사이 · 버튼은 PC에서만 보이고 /app?chat=1로 간다 · 가로 넘침 없음 · 금지 표현 없음
 const FORBIDDEN = /가상자산|토큰|코인|블록체인|출금|현금처럼|정액 보장|수익|투자|SVX|무료회원/;
