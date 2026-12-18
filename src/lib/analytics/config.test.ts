@@ -24,10 +24,10 @@ describe("방문 통계 설정", () => {
       "12. 방침 변경",
     ]);
     expect(text(2)).toContain("방문 통계:");
-    expect(text(2)).not.toContain("쿠키는 저장하지 않아요");
+    expect(text(2)).not.toContain("쿠키는 저장하지 않");
     expect(text(5)).toContain("받는 곳 ③: Google LLC (미국)");
     expect(text(6)).toContain("거부 방법:");
-    expect(text(6)).toContain("브라우저 설정에서 이 사이트(savelyglobal.com)의 쿠키를 막으면 방문 통계에 포함되지 않아요.");
+    expect(text(6)).toContain("브라우저 설정에서 이 사이트(savelyglobal.com)의 쿠키를 차단하면 방문 통계에 포함되지 않습니다.");
     expect(text(6)).toContain("tools.google.com/dlpage/gaoptout");
   });
 
@@ -43,14 +43,14 @@ describe("방문 통계 설정", () => {
     const text = (n: number) => sections.find((s) => s.title.startsWith(`${n}. `))?.items.join("\n") ?? "";
     const on = AMPLITUDE_API_KEY !== "";
     expect(text(2).includes("Google 애널리틱스 · Amplitude의 쿠키로")).toBe(on);
-    expect(text(2).includes("Amplitude에는 접속 IP 주소도 기록돼요.")).toBe(on);
+    expect(text(2).includes("Amplitude에는 접속 IP 주소도 기록됩니다.")).toBe(on);
     expect(text(5).includes("받는 곳 ④: Amplitude, Inc. (미국)")).toBe(on);
     // 받는 곳 ④ 바로 아래 네 줄 — 보유 기간은 Amplitude 조직의 보관 기간 설정(365일, 2026-11-27)과 같아야 한다
     const items: readonly string[] = sections.find((s) => s.title.startsWith("5. "))?.items ?? [];
     const at = items.indexOf("받는 곳 ④: Amplitude, Inc. (미국)");
-    expect(at >= 0 && items[at + 3] === "보유 기간: 수집일로부터 1년(365일)이 지나면 자동으로 지워져요.").toBe(on);
-    expect(text(6).includes("Google 애널리틱스 · Amplitude가 브라우저에 쿠키를 저장해")).toBe(on);
+    expect(at >= 0 && items[at + 3] === "보유 기간: 수집일로부터 1년(365일)이 지나면 자동으로 삭제됩니다.").toBe(on);
+    expect(text(6).includes("Google 애널리틱스 · Amplitude가 브라우저에 쿠키를 저장하여")).toBe(on);
     // 세션 리플레이와 누른 요소 · 답답한 클릭 자동 수집을 쓰지 않는 동안에만 사실인 문장 — 설정을 바꾸면 이 문장도 함께 고친다
-    expect(text(2)).toContain("이메일 · 대화로 적은 문장 · 기록 내용은 보내지 않아요.");
+    expect(text(2)).toContain("이메일 · 대화로 입력한 문장 · 기록 내용은 전송하지 않습니다.");
   });
 });

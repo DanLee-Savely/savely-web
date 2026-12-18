@@ -3,6 +3,7 @@
 작성 2026-11-26 · 상태: **§4 문구 · §2-6 개인정보처리방침 문안 대표 승인 (2026-11-26). 배포는 대표 요청 시에만, 측정 코드와 방침 변경은 같은 배포로.**
 
 > **구현 상태 (2026-11-27):** **배포함**(PR #6, §2-10). GA4만 켜져 있고 네이버 애널리틱스는 꺼 두었다(§2-9). Amplitude도 **배포했다**(2026-11-27, PR #10, §2-11). 쿠키 · 사이트 저장소를 쓸 수 없는 브라우저와 본인 방문 표시가 있는 브라우저에서는 통계 스크립트를 불러오지 않는다. 아래 §2-7 ~ §2-9의 「배포하지 않았다」는 그 절을 쓴 때의 상태다.
+> **2026-12-18 고침 (아직 배포하지 않음):** `/app?chat=1&utm_…`로 들어오면 패널을 연 뒤 `chat`만 지우고 `utm_*`은 주소에 남긴다(§2-4). 전에는 쿼리를 통째로 지워 Google 태그 · Amplitude가 유입 경로를 읽지 못했다. 배포 전까지 실서비스는 예전 동작이다.
 
 ## 0. 목적과 범위
 
@@ -107,6 +108,10 @@ npx wrangler d1 execute savely-waitlist --remote --command "SELECT source, COUNT
 
 예: `https://www.savelyglobal.com/home?utm_source=naver_blog&utm_medium=blog&utm_campaign=launch_waitlist&utm_content=2026-12-02_ai_gagyebu`
 
+**화면이 주소를 고칠 때도 `utm_*`은 지우지 않는다 (2026-12-18).** Google 태그와 Amplitude는 화면이 뜬 뒤에 불러와져(§2-7 「스크립트 넣기」 · §2-11) 그때의 주소에서 꼬리표를 읽는다. 그보다 먼저 화면이 쿼리를 지우면 유입 경로가 비어 들어온다.
+- `/app?chat=1`(80 E5)은 패널을 연 뒤 `chat`만 지운다. 예: `/app?chat=1&utm_source=naver_blog` → `/app?utm_source=naver_blog`. 본인 방문 표시(`sv_internal`) · 디버그 표시(`sv_ga_debug` · `sv_amp_debug`)처럼 통계 쪽이 주소에서 읽는 다른 쿼리도 함께 남는다.
+- 남길 주소는 `src/lib/assistantLink.ts`의 `hrefWithoutChatParam`이 만든다(테스트 `assistantLink.test.ts`). 앞으로 주소의 쿼리를 지우는 화면을 더 만들 때도 자기 것만 지운다 — 기록 화면 알림의 `done`도 그렇게 한다(`Toast.tsx`).
+
 ### 2-5. 보는 법 (첫 리포트 기준)
 
 1. **신청률** = `generate_lead` 사용자 수 ÷ /home 방문 사용자 수. 기간 · 유입 경로(소스/매체/캠페인)별로 본다.
@@ -162,7 +167,7 @@ npx wrangler d1 execute savely-waitlist --remote --command "SELECT source, COUNT
 **명세와 다르게 한 곳 (이유)**
 1. **GA4 스크립트 주소와 `config`.** Google 태그 설치 안내(developers.google.com/tag-platform/gtagjs/install, 2026-11-26 확인)는 스크립트 주소를 `https://www.googletagmanager.com/gtm.js?id=<ID>`로 안내하고, `gtag('config')`는 더 쓰지 않으니 페이지에서 붙이는 매개변수는 `gtag('set')`으로 넣으라고 한다. 그래서 §2-2-6의 「GA4 config에 `traffic_type`」은 **`gtag('set', { traffic_type: "internal" })`**으로 구현했다(`debug_mode`도 같다). 이벤트에 붙는 결과는 같다. **ID를 받으면 GA4 관리 화면이 보여 주는 설치 코드와 대조한다** — 주소가 다르면 `GtagAnalytics.scriptSrc` 한 줄만 고치면 된다.
 2. **개발 중 확인.** §2-2-2(localhost에서는 보내지 않음)와 §5-1(개발 환경 `debug_mode`로 DebugView 확인)을 함께 지키려고, 개발 빌드(`next dev`)에서 주소에 `?sv_ga_debug=1`을 붙였을 때만 `debug_mode`로 보내게 했다. 붙이지 않으면 localhost에서는 아무것도 보내지 않는다.
-3. **보낼지는 방문마다 한 번만 정한다.** 화면 안에서 주소가 바뀌어도(`/app?chat=1` → `/app`) 도중에 끊기지 않게.
+3. **보낼지는 방문마다 한 번만 정한다.** 화면 안에서 주소가 바뀌어도(`/app?chat=1` → `/app`) 도중에 끊기지 않게. (2026-12-18: 이때 지워지는 것은 `chat`뿐이다 — `utm_*` 등은 남는다, §2-4)
 4. **`page_location`은 손대지 않는다**(§2-2-4의 선택 사항). 주소를 고쳐서 넣으면 화면 안 이동 뒤의 페이지뷰까지 처음 주소로 찍힐 수 있다.
 5. **네이버 스크립트.** 네이버 공식 가이드(naver.github.io/conversion-tracking)의 공통 부분만 넣었다 — `//wcs.naver.net/wcslog.js` → `wcs_add["wa"]` → `wcs_do()`. 광고 전환용 `wcs.inflow` · `wcs.trans`는 넣지 않았다. analytics.naver.com의 「스크립트 복사」 코드는 로그인해야 볼 수 있어 대조하지 못했다 → **ID를 받을 때 복사한 코드와 대조한다.**
 6. **`sameAs`.** 네이버 블로그가 열려(91 §5-1) `https://blog.naver.com/savelyglobal`을 넣었다.
@@ -512,6 +517,7 @@ Chromium의 「모든 쿠키 차단」 프로필 설정으로 확인했다(쿠�
 6. 구조화 데이터: Google 리치 결과 테스트 · schema.org 검사기에서 오류가 없다.
 7. 개인정보처리방침 변경이 같은 배포에 들어 있다. 쿠키를 막은 브라우저에서 신청 · 체험판이 정상 동작한다.
 8. 단위 테스트(vitest): 이벤트 → GA4 호출 변환, `last_section` 갱신, 성공 시 `generate_lead` 1회. 기존 테스트 전부 통과.
+9. `/app?chat=1&utm_source=naver_blog`로 들어와 패널이 열린 뒤 주소가 `/app?utm_source=naver_blog`로 남는다(§2-4 — 단위 테스트 `src/lib/assistantLink.test.ts` · `scripts/qa-assistant.mjs` Q50).
 
 ## 6. 결정 대기 · 모르는 것
 
