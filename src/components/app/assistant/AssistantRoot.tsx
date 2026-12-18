@@ -7,7 +7,7 @@ import { assistantContent } from "@/content/assistant.content";
 import { DomainError } from "@/domain/DomainError";
 import { RecordDate } from "@/domain/record/RecordDate";
 import { clock } from "@/infrastructure/container";
-import { ASSISTANT_CHAT_PARAM } from "@/lib/assistantLink";
+import { ASSISTANT_CHAT_PARAM, hrefWithoutChatParam } from "@/lib/assistantLink";
 import { useAssistantContext } from "./AssistantProvider";
 import { AssistantPanel } from "./AssistantPanel";
 
@@ -23,10 +23,12 @@ export function AssistantRoot() {
   const picked = pathname === "/app/calendar" && date !== null && DomainError.codeOf(() => RecordDate.create(date, clock)) === null;
   const home = pathname === "/app";
   const asked = home && params.get(ASSISTANT_CHAT_PARAM) === "1";
+  const search = params.toString();
   const { open } = assistant;
   const opened = useRef(false);
 
-  // `/app?chat=1`로 들어오면 패널을 연다(80 E5). 연 뒤에는 주소에서 chat을 지운다 — 새로고침으로 다시 열리지 않게
+  // `/app?chat=1`로 들어오면 패널을 연다(80 E5). 연 뒤에는 주소에서 chat을 지운다 — 새로고침으로 다시 열리지 않게.
+  // chat만 지운다 — `utm_*` 같은 나머지 쿼리는 늦게 켜지는 방문 통계 스크립트가 읽어야 한다(90 §2-4)
   useEffect(() => {
     if (!asked) {
       opened.current = false;
@@ -35,8 +37,8 @@ export function AssistantRoot() {
     if (opened.current) return;
     opened.current = true;
     void open(today, "deeplink");
-    router.replace("/app", { scroll: false });
-  }, [asked, open, today, router]);
+    router.replace(hrefWithoutChatParam("/app", search), { scroll: false });
+  }, [asked, open, today, router, search]);
 
   if (assistant.session) return <AssistantPanel assistant={assistant} session={assistant.session} />;
   if (home) return null;
