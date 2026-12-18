@@ -241,7 +241,8 @@
       "title": "직접 적으며 소비를 돌아보는 가계부, 세이블리",
       "desc": "하루 한 번 적고 마무리하는 작은 습관으로 소비를 돌아봐요. iOS · Android로 출시될 예정이에요.",
       "cta": "출시 알림 신청",
-      "demo": { "label": "웹에서 체험하기", "href": "/app?chat=1" }
+      "demo": { "label": "웹에서 체험하기", "href": "/app?chat=1" },
+      "home": { "label": "홈페이지로 이동", "href": "/home" }
     }
   },
   "privacy": {
