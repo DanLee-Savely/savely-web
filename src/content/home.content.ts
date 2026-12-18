@@ -488,12 +488,13 @@ export const homeContent = {
     backToList: "가이드 목록",
     /** 게시한 뒤 고친 글의 날짜 뒤에 붙인다 — 「2026년 12월 8일 수정」 */
     revised: "수정",
-    /** 글 끝 안내 상자. 버튼은 「출시 알림 신청」(신청 위치 guide) · PC만 「웹에서 체험하기」 */
+    /** 글 끝 안내 상자. 버튼은 「출시 알림 신청」(신청 위치 guide) · PC만 「웹에서 체험하기」 · 「홈페이지로 이동」(소개 페이지 /home, 대표 2026-12-18) */
     endBox: {
       title: "직접 적으며 소비를 돌아보는 가계부, 세이블리",
       desc: "하루 한 번 적고 마무리하는 작은 습관으로 소비를 돌아봐요. iOS · Android로 출시될 예정이에요.",
       cta: "출시 알림 신청",
       demo: { label: "웹에서 체험하기", href: ASSISTANT_CHAT_HREF },
+      home: { label: "홈페이지로 이동", href: "/home" },
     },
   },
   privacy: {

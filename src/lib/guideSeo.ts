@@ -21,8 +21,8 @@ export type SiteIdentity = {
   logo: string;
 };
 
-/** 글마다 넣는 Article JSON-LD. author · publisher는 Organization 세이블리 */
-export function articleJsonLd(article: GuideArticle, site: SiteIdentity): Record<string, unknown> {
+/** 글마다 넣는 Article JSON-LD. author · publisher는 Organization 세이블리. [coverPath]: 표지 그림의 사이트 안 경로(있을 때만 image로 넣는다) */
+export function articleJsonLd(article: GuideArticle, site: SiteIdentity, coverPath: string | null = null): Record<string, unknown> {
   const url = `${site.origin}${guidePath(article.slug)}`;
   const organization = { "@type": "Organization", name: site.name, url: `${site.origin}/home` };
   return {
@@ -31,6 +31,7 @@ export function articleJsonLd(article: GuideArticle, site: SiteIdentity): Record
     headline: article.title,
     description: article.description,
     inLanguage: "ko",
+    ...(coverPath ? { image: [`${site.origin}${coverPath}`] } : {}),
     datePublished: isoDate(article.publishedAt),
     dateModified: isoDate(article.updatedAt),
     author: organization,

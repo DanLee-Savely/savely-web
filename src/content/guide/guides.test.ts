@@ -1,10 +1,11 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { homeContent } from "@/content/home.content";
 import { GuideArticle } from "@/domain/guide/GuideArticle";
 import { FORBIDDEN_WORDS } from "@/lib/copyRules";
 import { GUIDE_LIST_PATH, guidePath, sitemapEntries } from "@/lib/guideSeo";
+import { guideImages } from "./images";
 import { guideCatalog, guideSources } from "./index";
 
 // 실제 원고(src/content/guide/*.md) 점검 (91-content §3 · §4). 파일은 테스트에서만 읽는다 — 사이트는 빌드할 때 묶인 글자를 쓴다
@@ -38,6 +39,38 @@ describe("가이드 원고", () => {
     const paths = sitemapEntries(guideCatalog).map((e) => e.path);
     expect(paths).toContain(GUIDE_LIST_PATH);
     for (const slug of PUBLISHED) expect(paths, slug).toContain(guidePath(slug));
+  });
+
+  it("주소(slug)는 게시한 뒤 바꾸지 않는다 — 검색엔진에 등록한 주소다(대표 2026-12-18)", () => {
+    expect(PUBLISHED.map(guidePath)).toEqual([
+      "/home/guide/gagyebu-habit",
+      "/home/guide/sugi-vs-jadong-gagyebu",
+      "/home/guide/ai-gagyebu",
+      "/home/guide/apptech-gagyebu",
+      "/home/guide/gagyebu-app-goreugi",
+    ]);
+    for (const slug of PUBLISHED) expect(files, slug).toContain(`${slug}.md`);
+  });
+
+  it("원고가 가리키는 그림 · 그림 폴더의 파일 · 등록부가 빠짐없이 맞는다(안 쓰는 그림도 없다)", () => {
+    for (const [slug, source] of Object.entries(guideSources)) {
+      const used = GuideArticle.parse(source).imageFiles.sort();
+      const folder = `${dir}images/${slug}`;
+      expect(existsSync(folder) ? readdirSync(folder).sort() : [], `${slug} 폴더`).toEqual(used);
+      expect(Object.keys(guideImages[slug] ?? {}).sort(), `${slug} 등록부`).toEqual(used);
+    }
+    expect(Object.keys(guideImages).filter((slug) => !(slug in guideSources)), "원고 없는 등록").toEqual([]);
+    expect(readdirSync(`${dir}images`).filter((slug) => !(slug in guideSources)), "원고 없는 폴더").toEqual([]);
+  });
+
+  it("게시한 5편은 표지가 있다 — 글 맨 위 · 공유 미리보기 · 구조화 데이터에 쓴다", () => {
+    for (const slug of PUBLISHED) expect(guideCatalog.find(slug)?.cover, slug).toBe("00-cover.png");
+  });
+
+  it("그림 설명에 옛 용어(정산 · 마감)를 쓰지 않는다(대표 2026-12-01 · 12-18)", () => {
+    for (const article of guideCatalog.published) {
+      for (const block of article.blocks) if (block.type === "image") expect(block.alt, `${article.slug}/${block.file}`).not.toMatch(/정산|마감/);
+    }
   });
 
   it("게시한 글의 날짜는 YYYY-MM-DD이고, 사이트맵의 고친 날짜와 같다", () => {
