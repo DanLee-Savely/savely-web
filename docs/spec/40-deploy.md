@@ -79,3 +79,32 @@ npx shadcn@latest add button card dialog sheet input checkbox carousel tooltip
 ## 6. 커스텀 도메인 · 분석
 - 커스텀 도메인 연결은 실서비스(Cloudflare)로 충족된다. README에 두 주소를 모두 적는다.
 - Vercel Analytics는 선택 사항이다.
+
+## 7. 정적 페이지 캐시와 CPU 한도 (2026-12-18)
+
+**설정:** `open-next.config.ts`에서 OpenNext의 정적 자산 캐시(`staticAssetsIncrementalCache`)와 `enableCacheInterception`을 켠다. 빌드할 때 미리 만든 페이지(`/home` · `/home/privacy` · `/home/delete-account` · `/home/guide` · 가이드 글 · `/sitemap.xml` · `/robots.txt`)를 요청마다 다시 그리지 않고 정적 자산(`cdn-cgi/_next_cache/…`, Worker만 읽을 수 있다)에서 읽어 준다.
+
+- **확인하는 법:** 응답 헤더 `x-opennext-cache: HIT`. 캐시가 없을 때는 `x-nextjs-cache: MISS`였다.
+- **캐시는 배포할 때 채워진다.** `npm run deploy`(= `opennextjs-cloudflare build && … deploy`)의 deploy 단계가 `.open-next/cache`를 자산 폴더로 복사한다. 로컬에서 `wrangler dev`로 볼 때는 빌드 뒤에 `npx opennextjs-cloudflare populateCache local`을 먼저 돌린다(`npm run preview`는 알아서 한다).
+- **읽기 전용이다.** 재검증(`revalidate` · `revalidatePath` · `revalidateTag`)을 쓰는 페이지가 생기면 R2 · KV 캐시로 바꿔야 한다. PPR을 쓰면 `enableCacheInterception`을 끈다.
+- **해당 없는 것:** `/app` 기록 체험판 · `/home/api/waitlist`는 요청마다 그리는 화면 · API라 그대로다.
+
+**왜 (2026-12-18 장애):** 가이드 2차 배포 뒤 실서비스 전체에서 요청의 17~45%가 500이 됐다. 직전 버전으로 되돌려도 같았다 — 빌드 내용이 아니라 구조의 문제였다. `wrangler tail --format json`으로 확인한 것:
+
+| 본 것 | 값 |
+|---|---|
+| 페이지 한 번 그리는 데 쓰는 CPU (200 응답) | 중앙값 35~70ms, 인스턴스의 첫 요청은 600~850ms |
+| `outcome: exceededCpu` (503)로 끊긴 요청의 CPU | 11~39ms — Worker CPU 한도가 10ms 안팎이다(무료 요금제 한도와 같다. 요금제는 대시보드에서 확인할 것) |
+| 500 응답의 CPU | 6ms — 그리기 전에 실패한다 |
+| 500의 로그 문구 | `This promise was created by a request that has since ended, so it can never settle` |
+
+1. 캐시가 없어서(`x-nextjs-cache: MISS`) 정적인 페이지도 요청마다 서버에서 그렸고, 그 CPU가 한도의 몇 배였다.
+2. 한도에 걸린 요청은 도중에 끊긴다(`exceededCpu`).
+3. Next.js는 같은 페이지 요청을 묶으려고 진행 중인 작업을 맵에 넣어 두는데(`next/dist/lib/batcher.js`의 `pending`), 요청이 끊기면 지우는 코드(`finally`)가 실행되지 않는다. 같은 Worker 인스턴스로 오는 같은 페이지 요청은 그 죽은 약속을 기다리다 500이 된다.
+
+- 배포 직후(새 인스턴스)에는 멀쩡하다가 시간이 지나며 늘어난다. 연달아 보내는 요청으로는 잘 안 잡히고 **3초 간격**으로 재야 보인다.
+- 로컬 `wrangler dev`에는 CPU 한도가 없어 재현되지 않는다.
+- 실서비스에 자동 점검(Playwright)을 몰아 돌리면 CPU 초과가 크게 늘어난다 — **실서비스 확인은 요청을 몰아 보내지 않는다.**
+- 호환 플래그 `no_handle_cross_request_promise_resolution`은 원인(끊긴 요청)을 없애지 못해 쓰지 않았다.
+
+**남은 위험 (대표 결정 필요):** `/app` 체험판과 앞으로 붙을 로그인 뒤 화면은 요청마다 그려야 해서 같은 한도에 걸릴 수 있다. Workers 유료 요금제(CPU 한도가 크게 늘어난다)를 오픈베타 전에 검토한다.
