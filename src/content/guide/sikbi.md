@@ -2,9 +2,9 @@
 title: 식비 줄이는 법 — 외식 · 장보기 · 편의점 · 카페를 나눠 보면 보여요
 description: 1인 가구 소비지출에서 먹는 데 쓰는 비중을 통계로 보고, 배고플 때 더 사게 된다는 연구와 함께 식비를 나눠 보는 법, 식비를 줄이는 다섯 가지 방법을 정리했어요.
 slug: sikbi
-status: draft
-publishedAt: 게시일
-updatedAt: 게시일
+status: published
+publishedAt: 2026-12-18
+updatedAt: 2026-12-18
 cover: 00-cover.png
 ---
 

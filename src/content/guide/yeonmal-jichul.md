@@ -2,9 +2,9 @@
 title: 12월 지출 관리 — 연말에 돈이 새기 쉬운 다섯 곳과 예산 세우는 법
 description: 송년회 · 선물 · 연말 할인처럼 12월에 몰리는 지출을 미리 점검하는 법과, 12월 예산을 네 단계로 세우는 방법을 정리했어요.
 slug: yeonmal-jichul
-status: draft
-publishedAt: 게시일
-updatedAt: 게시일
+status: published
+publishedAt: 2026-12-18
+updatedAt: 2026-12-18
 cover: 00-cover.png
 ---
 

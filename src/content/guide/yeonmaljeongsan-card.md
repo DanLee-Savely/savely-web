@@ -2,9 +2,9 @@
 title: 연말정산 카드 사용액 점검 — 25% 문턱과 결제수단별 공제율, 12월에 볼 것
 description: 신용카드 등 소득공제는 총급여의 25%를 넘게 쓴 금액부터 계산돼요. 결제수단별 공제율과 문턱이 채워지는 순서를 국세청 안내로 정리하고, 12월 31일 전에 점검하는 네 단계를 담았어요.
 slug: yeonmaljeongsan-card
-status: draft
-publishedAt: 게시일
-updatedAt: 게시일
+status: published
+publishedAt: 2026-12-18
+updatedAt: 2026-12-18
 cover: 00-cover.png
 ---
 

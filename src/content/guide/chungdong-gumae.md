@@ -2,9 +2,9 @@
 title: 충동구매 줄이는 법 — 참는 것보다 구조를 바꾸세요
 description: 카드 결제와 기분이 충동구매에 미치는 영향을 연구로 살펴보고, 장바구니 하루 기다리기 · 알림 끄기 · 규칙 하나 정하기처럼 충동구매가 덜 일어나게 만드는 다섯 가지 방법을 정리했어요.
 slug: chungdong-gumae
-status: draft
-publishedAt: 게시일
-updatedAt: 게시일
+status: published
+publishedAt: 2026-12-18
+updatedAt: 2026-12-18
 cover: 00-cover.png
 ---
 

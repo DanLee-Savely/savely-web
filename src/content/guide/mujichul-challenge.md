@@ -2,9 +2,9 @@
 title: 무지출 챌린지 하는 법 — 오래가는 규칙 4가지와 빠지기 쉬운 함정
 description: 무지출 데이를 달력에 표시하면 왜 도움이 되는지 목표 점검 연구로 살펴보고, 시작 전에 정할 네 가지 규칙과 몰아 쓰기 · 보상 소비 같은 함정을 피하는 방법을 정리했어요.
 slug: mujichul-challenge
-status: draft
-publishedAt: 게시일
-updatedAt: 게시일
+status: published
+publishedAt: 2026-12-18
+updatedAt: 2026-12-18
 cover: 00-cover.png
 ---
 

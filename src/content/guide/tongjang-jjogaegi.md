@@ -2,9 +2,9 @@
 title: 통장 쪼개기 하는 법 — 사회초년생 첫 월급부터 나눠 담기
 description: 월급을 월급 · 저축 · 생활비 · 비상금 통장으로 나누는 통장 쪼개기를 정리했어요. 돈을 나눠 담으면 왜 덜 쓰게 되는지 연구로 살펴보고, 비율을 정하는 순서도 담았어요.
 slug: tongjang-jjogaegi
-status: draft
-publishedAt: 게시일
-updatedAt: 게시일
+status: published
+publishedAt: 2026-12-18
+updatedAt: 2026-12-18
 cover: 00-cover.png
 ---
 

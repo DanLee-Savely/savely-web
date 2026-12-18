@@ -2,9 +2,9 @@
 title: 1인 가구 한 달 생활비는 얼마일까 — 통계와 내 생활비 비교하는 법
 description: 국가데이터처 「2025 통계로 보는 1인가구」로 1인 가구의 월평균 소비지출과 지출 비중을 살펴보고, 내 생활비와 비교하는 네 단계를 정리했어요.
 slug: honja-saenghwalbi
-status: draft
-publishedAt: 게시일
-updatedAt: 게시일
+status: published
+publishedAt: 2026-12-18
+updatedAt: 2026-12-18
 cover: 00-cover.png
 ---
 

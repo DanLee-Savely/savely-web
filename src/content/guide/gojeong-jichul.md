@@ -2,9 +2,9 @@
 title: 고정지출 정리하는 법 — 30분이면 매달 나가는 돈이 보여요
 description: 월세 · 통신비 · 보험료 · 구독료처럼 매달 나가는 고정지출을 30분 안에 정리하는 3단계와, 항목마다 물어볼 세 가지 질문을 정리했어요.
 slug: gojeong-jichul
-status: draft
-publishedAt: 게시일
-updatedAt: 게시일
+status: published
+publishedAt: 2026-12-18
+updatedAt: 2026-12-18
 cover: 00-cover.png
 ---
 

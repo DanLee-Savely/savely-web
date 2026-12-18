@@ -2,9 +2,9 @@
 title: 한 달 지출 정리하는 법 — 월말 15분, 꼭 볼 3가지 질문
 description: 적기만 하고 돌아보지 않으면 다음 달도 비슷하게 흘러가요. 월말 15분으로 한 달 지출을 정리하는 순서와 꼭 볼 세 가지 질문을 정리했어요.
 slug: handal-jichul
-status: draft
-publishedAt: 게시일
-updatedAt: 게시일
+status: published
+publishedAt: 2026-12-18
+updatedAt: 2026-12-18
 cover: 00-cover.png
 ---
 

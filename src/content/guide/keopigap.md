@@ -2,9 +2,9 @@
 title: 커피값 아끼기 — 하루 4,500원이 작아 보이는 이유와 끊지 않고 다루는 법
 description: 하루 단위로 보면 작게 느껴지는 '하루 몇 푼' 효과를 연구로 살펴보고, 커피값을 한 달 · 1년으로 묶어 보는 법과 끊지 않고 다루는 네 가지 방법을 정리했어요.
 slug: keopigap
-status: draft
-publishedAt: 게시일
-updatedAt: 게시일
+status: published
+publishedAt: 2026-12-18
+updatedAt: 2026-12-18
 cover: 00-cover.png
 ---
 

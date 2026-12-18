@@ -30,10 +30,14 @@ describe("가이드 원고", () => {
     if (guideCatalog.published.length) expect(homeContent.guide.approved).toBe(true);
   });
 
-  // 대표 승인 2026-12-18 (91-content §4-B). 글을 더 게시하면 이 목록에 slug를 더한다
-  const PUBLISHED = ["gagyebu-habit", "sugi-vs-jadong-gagyebu", "ai-gagyebu", "apptech-gagyebu", "gagyebu-app-goreugi"];
+  // 대표 승인 2026-12-18 (91-content §4-B): 1차 5편 + 2차 11편. 글을 더 게시하면 이 목록에 slug를 더한다
+  const PUBLISHED = [
+    "gagyebu-habit", "sugi-vs-jadong-gagyebu", "ai-gagyebu", "apptech-gagyebu", "gagyebu-app-goreugi",
+    "sobi-seupgwan", "gojeong-jichul", "handal-jichul", "yeonmal-jichul", "honja-saenghwalbi", "chungdong-gumae",
+    "tongjang-jjogaegi", "yeonmaljeongsan-card", "keopigap", "mujichul-challenge", "sikbi",
+  ];
 
-  it("게시한 5편이 목록 · 사이트맵 · 글 주소에 나온다", () => {
+  it("게시한 16편이 목록 · 사이트맵 · 글 주소에 나온다", () => {
     expect(guideCatalog.published.map((a) => a.slug).sort()).toEqual([...PUBLISHED].sort());
     for (const slug of PUBLISHED) expect(guideCatalog.find(slug), slug).toMatchObject({ slug, status: "published" });
     const paths = sitemapEntries(guideCatalog).map((e) => e.path);
@@ -48,6 +52,17 @@ describe("가이드 원고", () => {
       "/home/guide/ai-gagyebu",
       "/home/guide/apptech-gagyebu",
       "/home/guide/gagyebu-app-goreugi",
+      "/home/guide/sobi-seupgwan",
+      "/home/guide/gojeong-jichul",
+      "/home/guide/handal-jichul",
+      "/home/guide/yeonmal-jichul",
+      "/home/guide/honja-saenghwalbi",
+      "/home/guide/chungdong-gumae",
+      "/home/guide/tongjang-jjogaegi",
+      "/home/guide/yeonmaljeongsan-card",
+      "/home/guide/keopigap",
+      "/home/guide/mujichul-challenge",
+      "/home/guide/sikbi",
     ]);
     for (const slug of PUBLISHED) expect(files, slug).toContain(`${slug}.md`);
   });
@@ -63,7 +78,7 @@ describe("가이드 원고", () => {
     expect(readdirSync(`${dir}images`).filter((slug) => !(slug in guideSources)), "원고 없는 폴더").toEqual([]);
   });
 
-  it("게시한 5편은 표지가 있다 — 글 맨 위 · 공유 미리보기 · 구조화 데이터에 쓴다", () => {
+  it("게시한 16편은 모두 표지가 있다 — 글 맨 위 · 공유 미리보기 · 구조화 데이터에 쓴다", () => {
     for (const slug of PUBLISHED) expect(guideCatalog.find(slug)?.cover, slug).toBe("00-cover.png");
   });
 

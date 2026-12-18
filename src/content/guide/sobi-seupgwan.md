@@ -2,9 +2,9 @@
 title: 소비 습관 고치는 법 — 금액 옆에 이유와 기분을 적어 보세요
 description: 가계부를 써도 소비 습관이 그대로라면 금액만 적고 있어서일 수 있어요. 이유와 기분을 한 단어씩 남기는 법, 4주 계획, 패턴을 찾은 뒤 규칙을 세우는 법을 정리했어요.
 slug: sobi-seupgwan
-status: draft
-publishedAt: 게시일
-updatedAt: 게시일
+status: published
+publishedAt: 2026-12-18
+updatedAt: 2026-12-18
 cover: 00-cover.png
 ---
 
