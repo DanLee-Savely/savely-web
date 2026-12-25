@@ -276,3 +276,16 @@ describe("진입 재료 — 패널을 열 때 한 번", () => {
     expect((await s.entry.execute("엉뚱한 값")).due).toMatchObject([{ dueDate: "2026-11-15" }]); // 오늘로 본다
   });
 });
+
+
+describe("건너뛴 달(로그인한 계정 — 서버 skippedMonth, 85-login §12)", () => {
+  it("그 달로 건너뛴 고정지출은 묻지 않는다 — 다음 달에는 다시 묻는다", async () => {
+    const s = setup();
+    await s.register.execute(input({ dayOfMonth: 15 }));
+    const [saved] = await s.list.execute();
+    await s.recurring.update({ ...saved, skippedMonth: "2026-11" });
+    expect((await s.entry.execute(TODAY)).due).toEqual([]);
+    await s.recurring.update({ ...saved, skippedMonth: "2026-10" });
+    expect((await s.entry.execute(TODAY)).due.map((d) => d.item.title)).toEqual(["넷플릭스"]);
+  });
+});

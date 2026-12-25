@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ImageUploadError, InvalidRecordError, RecordNotFoundError } from "@/domain/record/errors";
-import type { RecordDraft } from "@/domain/record/RecordEntry";
+import type { RecordDraft, RecordEntry } from "@/domain/record/RecordEntry";
 import { InMemoryImageStorage } from "@/infrastructure/record/InMemoryImageStorage";
 import { InMemoryRecordRepository } from "@/infrastructure/record/InMemoryRecordRepository";
 import { CreateRecordService } from "./CreateRecordService";
@@ -69,7 +69,7 @@ describe("기록 서비스", () => {
 
   it("기록 저장이 실패하면 올린 사진을 지운다", async () => {
     const broken = new (class extends InMemoryRecordRepository {
-      async insert(): Promise<void> {
+      async insert(): Promise<RecordEntry> {
         throw new Error("D1");
       }
     })();
@@ -95,8 +95,8 @@ describe("기록 서비스", () => {
     const s = setup();
     const { id } = await s.create.execute({ draft: draft(), image: null });
     const vanished = new (class extends InMemoryRecordRepository {
-      async update(): Promise<boolean> {
-        return false;
+      async update(): Promise<RecordEntry | null> {
+        return null;
       }
     })();
     await vanished.insert((await s.repository.findById(id))!);

@@ -20,7 +20,17 @@ export type RecurringInput = {
   paymentMethod: string | null;
   cardName: string | null;
 };
-export type RecurringItemData = Omit<RecurringInput, "kind"> & { id: string; kind: RecordKind; createdAt: string; updatedAt: string };
+export type RecurringItemData = Omit<RecurringInput, "kind"> & {
+  id: string;
+  kind: RecordKind;
+  createdAt: string;
+  updatedAt: string;
+  /**
+   * 「이번 달은 아니에요」를 누른 달('YYYY-MM') — 로그인한 계정만 서버에 둔다(앱과 같은 칸, 85-login §12).
+   * 체험판은 방문자별 브라우저 저장소에 둔다(K14) — 이 값이 없다
+   */
+  skippedMonth?: string | null;
+};
 /** 나가는 날이 된 고정지출 한 건. isToday가 아니면 지난 항목이다 — 초안 카드를 dueDate 날짜로 만든다 */
 export type RecurringDue = { item: RecurringItemData; dueDate: string; isToday: boolean };
 

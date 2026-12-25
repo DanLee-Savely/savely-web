@@ -50,7 +50,11 @@ export class GetAssistantEntryService {
       frequent: AssistantInsights.frequent(rows, today, this.validator, names),
       unfilled: AssistantInsights.unfilled(rows, today),
       // 지난 항목은 그 날짜의 카드가 된다 — 받을 수 없는 날짜(30일보다 오래됨)면 묻지 않는다
-      due: RecurringItem.due(items, monthRows, screenDate, names).filter((d) => d.isToday || this.validator.acceptsDate(d.dueDate)),
+      // 로그인한 계정은 「이번 달은 아니에요」가 서버에 있다(skippedMonth, 앱과 같은 값) — 그 달에는 묻지 않는다.
+      // 체험판은 이 값이 없고 브라우저가 거른다(K14)
+      due: RecurringItem.due(items, monthRows, screenDate, names).filter(
+        (d) => (d.isToday || this.validator.acceptsDate(d.dueDate)) && d.item.skippedMonth !== d.dueDate.slice(0, 7),
+      ),
       candidates: RecurringItem.candidates(rows, today, items, this.validator, names),
       recurring: items,
     };

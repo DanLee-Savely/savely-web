@@ -8,6 +8,7 @@ import { SegmentedControl } from "@/components/app/SegmentedControl";
 import { appContent } from "@/content/app.content";
 import { assistantContent } from "@/content/assistant.content";
 import { DRAFT_LIMITS, DraftValidator } from "@/domain/assistant/DraftValidator";
+import type { KnownCard } from "@/domain/assistant/ParsedDraft";
 import { RecordDateReader } from "@/domain/assistant/RecordDateReader";
 import { CategoryCatalog } from "@/domain/record/CategoryCatalog";
 import { KINDS, PAYMENT_METHODS } from "@/domain/record/RecordEntry";
@@ -28,6 +29,8 @@ const withCommas = (raw: string) => {
 type DraftEditSheetProps = {
   card: DraftCard;
   today: string;
+  /** 고를 수 있는 카드 — 칩을 누르면 결제수단까지 정해진다(앱 §15-1, 등록 카드 + 최근 기록의 카드) */
+  cards?: readonly KnownCard[];
   onApply: (patch: Partial<DraftCard>) => void;
   onRemove: () => void;
   onClose: () => void;
@@ -35,7 +38,7 @@ type DraftEditSheetProps = {
 
 // 초안 카드 수정 시트(시안 32 · 55): 종류 · 날짜 · 내용 · 금액 · 카테고리 · 결제수단 · 카드 이름(카드 결제일 때만) · 메모.
 // 이유 · 기분은 여기 없다 — 카드 위 칩으로 고른다. 날짜를 지우면 화면 날짜로 저장한다(오늘 ~ 30일 전만 고를 수 있다)
-export function DraftEditSheet({ card, today, onApply, onRemove, onClose }: DraftEditSheetProps) {
+export function DraftEditSheet({ card, today, cards = [], onApply, onRemove, onClose }: DraftEditSheetProps) {
   const [flow, setFlow] = useState(() => DraftEditFlow.of(card));
   const v = flow.values;
   const set = (field: keyof DraftEditValues) => (e: { target: { value: string } }) => setFlow(flow.set(field, e.target.value));
@@ -101,6 +104,29 @@ export function DraftEditSheet({ card, today, onApply, onRemove, onClose }: Draf
                   {m ? paymentMethods[m] : sheet.noPayment}
                 </button>
               ))}
+            </div>
+          </Field>
+        )}
+        {flow.expense && cards.length > 0 && (
+          <Field id="sheet-cards" label={sheet.labels.cards} group>
+            <div id="sheet-cards" role="group" aria-labelledby="sheet-cards-label" className="flex flex-wrap gap-1.5">
+              {cards.map((k) => {
+                const on = v.cardName === k.name && v.paymentMethod === k.method;
+                return (
+                  <button
+                    key={k.name}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setFlow(flow.set("paymentMethod", k.method).set("cardName", k.name))}
+                    className={cn(
+                      "h-8 rounded-sv-pill border px-3 sv-text-support-13",
+                      on ? "border-sv-accent bg-sv-accent text-sv-on-accent" : "border-sv-border-2 bg-sv-surface text-sv-text-2 hover:bg-sv-surface-2",
+                    )}
+                  >
+                    {k.name}
+                  </button>
+                );
+              })}
             </div>
           </Field>
         )}

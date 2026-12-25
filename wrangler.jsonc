@@ -86,10 +86,28 @@
 		// 다른 출처에서 오는 신청 허용 목록. 쉼표로 구분. 지금은 없음(Vercel 사본을 만들지 않음, 00-decisions B6)
 		"WAITLIST_ALLOWED_ORIGINS": "",
 		// 대화로 기록하기가 쓰는 OpenAI 모델 (80-record-assistant §6-1). 모델이 폐기되면 코드 수정 없이 여기만 바꾼다
-		"OPENAI_MODEL": "gpt-6-luna"
+		"OPENAI_MODEL": "gpt-6-luna",
+		// 로그인(85-login). 아래 셋은 공개 식별자다 — 인가 주소에 그대로 실려 브라우저에 보인다. 비밀 값은 secrets 에
+		// 카카오 REST API 키 = 웹 카카오 ID 토큰의 aud(백엔드 KAKAO_APP_KEYS 에도 넣는다)
+		"KAKAO_REST_API_KEY": "f68982a767a0484d711c639304625fa8",
+		// 구글 웹 애플리케이션 클라이언트 ID(백엔드 GOOGLE_OAUTH_CLIENT_IDS 에도 있다)
+		"GOOGLE_WEB_CLIENT_ID": "1017154693440-02f5unr80aosv0bufh97l5tf7079hpvg.apps.googleusercontent.com",
+		// Apple Services ID(백엔드 APPLE_CLIENT_IDS 에도 넣는다)
+		"APPLE_SERVICES_ID": "com.savely.web"
 	},
 	// 비밀 값: 빠진 채 배포되지 않게 이름을 적어 둔다(값은 wrangler secret put · 로컬은 .dev.vars). 여기 없는 .dev.vars 값은 로컬에서 읽히지 않는다
+	// 로그인(85-login): SESSION_SECRET(세션 쿠키 암호화 키, base64 32바이트 — 바꾸면 모두 다시 로그인) ·
+	//   EDGE_PROXY_SECRET(백엔드와 나누는 공유 비밀, 32자 이상 — 같아야 사용자 IP 를 믿는다) ·
+	//   KAKAO_CLIENT_SECRET · GOOGLE_CLIENT_SECRET(인가 코드 교환용) ·
+	//   API_BASE_URL — 비밀은 아니지만 로컬(.dev.vars: http://localhost:3000)과 운영(https://api.savelyglobal.com)이 달라 여기 둔다
 	"secrets": {
-		"required": ["OPENAI_API_KEY"]
+		"required": [
+			"OPENAI_API_KEY",
+			"SESSION_SECRET",
+			"EDGE_PROXY_SECRET",
+			"KAKAO_CLIENT_SECRET",
+			"GOOGLE_CLIENT_SECRET",
+			"API_BASE_URL"
+		]
 	}
 }

@@ -8,7 +8,7 @@ import { AppButton } from "@/components/common/AppButton";
 import { amountSign, amountTone, appContent, recordTitle } from "@/content/app.content";
 import { CARD_METHODS } from "@/domain/record/RecordEntry";
 import { RecordNotFoundError } from "@/domain/record/errors";
-import { createRecordsServer } from "@/infrastructure/container";
+import { renderRecords } from "@/app/app/_records/server";
 import { formatAmount, formatDay, formatTime, imageUrl } from "@/lib/recordFormat";
 
 const { detail, kinds, categories, paymentMethods, reasons, feelings, form } = appContent;
@@ -18,7 +18,7 @@ const TONE = { income: "text-sv-accent", muted: "text-sv-text-2", plain: "text-s
 // 「카드 이름」 줄은 카드 결제일 때만(80 K12). 금액은 수입만 + 초록, 상환은 흐린 색(K2)
 export default async function RecordPage({ params }: PageProps<"/app/records/[id]">) {
   const { id } = await params;
-  const r = await (await createRecordsServer()).get.execute(id).catch((e) => {
+  const r = await renderRecords(`/app/records/${id}`, (server) => server.get.execute(id)).catch((e) => {
     if (e instanceof RecordNotFoundError) notFound();
     throw e;
   });

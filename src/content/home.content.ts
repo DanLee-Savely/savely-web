@@ -25,6 +25,8 @@ export const homeContent = {
       },
     ],
     cta: "출시 알림 신청",
+    // 오픈베타에서 웹 로그인을 연다(2026-12-04 대표 — 출시 알림 신청 옆). 출시 알림 신청은 이후 베타 참여 링크로 바뀐다
+    login: "로그인",
   },
   hero: {
     eyebrow: "직접 적으며 소비를 돌아보는 가계부",
@@ -463,6 +465,7 @@ export const homeContent = {
       },
     ],
     cta: "출시 알림 신청",
+    login: "로그인",
     note: "iOS · Android로 출시될 예정이에요",
   },
   footer: {
